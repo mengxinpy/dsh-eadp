@@ -1,0 +1,47 @@
+{
+  "name": "dsh-eadp",
+  "version": "0.2.4",
+  "description": "DeepSeek Harness 的 EADP 管理员登录、AI 工具与操作侧栏",
+  "type": "module",
+  "icon": "./icon.svg",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "eadp"
+  ],
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./client/index.js",
+    "./assets/icon.svg": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "client",
+    "icon.svg",
+    "cordis.patch.yml",
+    "dsh-plugin.naming.json"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.0-rc.1 <0.3.0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
