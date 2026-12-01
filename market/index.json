@@ -19,10 +19,11 @@
       "versions": [
         {
           "version": "0.2.4",
-          "publishTimestamp": 1796121461,
+          "publishTimestamp": 1796121874,
           "source": {
-            "type": "npm",
-            "registry": "https://registry.npmmirror.com"
+            "type": "git",
+            "url": "https://github.com/mengxinpy/dsh-eadp",
+            "commit": "69f3e4660ac1d56ef21b17620c600f0dbaf17f45"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.1 <0.3.0"
