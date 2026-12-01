@@ -1,0 +1,7 @@
+url: https://github.com/mengxinpy/dsh-eadp
+name: mengxinpy/dsh-eadp
+category: tools
+description:
+  en: 'EADP administration sidebar for DeepSeek Harness: sign in to EADP environments with an admin account, run resource queries and writes through the EADP CLI, and keep a searchable operation history.'
+  zh: 'EADP 管理侧栏：用管理员账号登录 EADP 环境，通过 EADP CLI 执行资源查询与写入，并保留可检索的操作记录。'
+icon: https://raw.githubusercontent.com/mengxinpy/dsh-eadp/main/assets/icon-180.png
