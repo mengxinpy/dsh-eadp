@@ -1,11 +1,13 @@
-import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { rename, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { isEnvironmentName, login, parseEnvironmentUrl, shanghaiDate } from './lib/auth.mjs'
-import { describeCommand, describeResource, inspectCommand } from './lib/commands.mjs'
+import { describeCapabilities, describeCommand, inspectCommand } from './lib/commands.mjs'
 import { createKeychain } from './lib/connections.mjs'
 import { createOperations } from './lib/operations.mjs'
+import { describeResult, resultCard } from './lib/result-view.mjs'
+import { createContractSync } from './lib/resource-contracts.mjs'
 import { registerRoutes } from './lib/routes.mjs'
 import { runEadp } from './lib/run.mjs'
 
@@ -30,11 +32,12 @@ function operationArguments(args) {
   })
 }
 
-function operationOutput(value) {
-  const redacted = value
+const operationOutputLimit = 8192
+
+function redactOutput(value) {
+  return value
     .replace(/("(?:password|passwd|token|apiKey|secret|authorization|sessionId|x-api-token|x-sid)"\s*:\s*)"(?:\\.|[^"\\])*"/gi, '$1"[已隐去]"')
     .replace(/([?&](?:apiKey|token|password)=)[^\s&#"']+/gi, '$1[已隐去]')
-  return redacted.length <= 8192 ? redacted : redacted.slice(0, 8192) + '\n[其余输出已省略]'
 }
 
 export function apply(ctx, config = {}) {
@@ -45,7 +48,8 @@ export function apply(ctx, config = {}) {
   }
   const lifecycle = new AbortController()
   const configDir = mkdtempSync(join(tmpdir(), 'dsh-eadp-'))
-  const contracts = resolve(process.env.EADP_CONFIG_DIR ?? join(homedir(), '.eadp-cli'), 'contracts')
+  const localConfigDir = resolve(process.env.EADP_CONFIG_DIR ?? join(homedir(), '.eadp-cli'))
+  const syncContracts = createContractSync(configDir, localConfigDir)
   const keychain = createKeychain(ctx.get('profileContext')?.dir ??
     resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'profiles', 'desktop'))
   const environments = new Map()
@@ -122,7 +126,6 @@ export function apply(ctx, config = {}) {
     environments.clear()
     rmSync(configDir, { recursive: true, force: true })
   }, 'EADP session cleanup')
-  if (existsSync(contracts)) symlinkSync(contracts, join(configDir, 'contracts'), 'dir')
 
   function combinedSignal(signal) {
     return signal ? AbortSignal.any([signal, lifecycle.signal]) : lifecycle.signal
@@ -134,13 +137,15 @@ export function apply(ctx, config = {}) {
   }
 
   function run(args, options = {}) {
+    const locatingContract = args[0] === 'resource' && args[1] === 'contract-path'
+    if (!locatingContract) syncContracts()
     return track(runEadp(['--compact', ...args], {
       executable, cwd: options.cwd, signal: combinedSignal(options.signal),
-      env: { ...options.sessionEnv, EADP_CONFIG_DIR: configDir },
+      env: { ...options.sessionEnv, EADP_CONFIG_DIR: locatingContract ? localConfigDir : configDir },
     }))
   }
 
-  function summarize({ args, output, ...summary }) {
+  function summarize({ args, output, resultView, ...summary }) {
     return summary
   }
 
@@ -157,7 +162,14 @@ export function apply(ctx, config = {}) {
       event.success = success
       event.status = success ? 'success' : 'error'
       event.durationMs = Math.max(0, Date.now() - began)
-      if (output) event.output = operationOutput(output)
+      if (output) {
+        const redacted = redactOutput(output)
+        event.output = redacted
+        if (redacted.length > operationOutputLimit) {
+          event.resultView = describeResult(redacted, event)
+          event.output = redacted.slice(0, operationOutputLimit) + '\n[其余输出已省略]'
+        }
+      }
       void operations.persist(event)
     }
   }
@@ -276,7 +288,9 @@ export function apply(ctx, config = {}) {
   }
 
   async function operation(id) {
-    return operations.get(id)
+    const event = await operations.get(id)
+    if (!event) return undefined
+    return { ...event, resultView: event.resultView ?? describeResult(event.output, event) }
   }
 
   async function historyQuery(filters) {
@@ -290,9 +304,7 @@ export function apply(ctx, config = {}) {
     const result = await run(['resource', 'inspect'], { signal })
     if (result.isError) throw new Error('无法读取 EADP 资源目录。请确认 eadp CLI 已安装并可执行。')
     const data = JSON.parse(result.content)
-    return data.resources.map(({ name, capabilities }) => ({
-      name, actions: capabilities, ...describeResource(name, capabilities),
-    }))
+    return describeCapabilities(data.resources)
   }
 
   async function execute(args, exec) {
@@ -351,12 +363,18 @@ export function apply(ctx, config = {}) {
 
   ctx.tools.register({
     name: toolName,
-    description: '直接操作 EADP。参数是 eadp 后面的参数数组。支持资源查询、明细、比较、写入和同步，以及权限、菜单、BPM 和 EAI 命令。缺少资源信息时用 ["resource","inspect"]，缺少 CLI 参数时用子命令 --help。请用户在 EADP 侧栏登录所需环境，账号和密码由用户在侧栏输入。正式写入时先向用户展示预览，再用 --apply 请求写入；rollback 本身就是写入。',
+    description: '直接操作 EADP。参数是 eadp 后面的参数数组。用 ["resource","inspect"] 发现资源及其查询、明细、比较、写入或同步能力，按契约执行。基础应用资源包括消息模板、通知群组、预警配置、定时任务、权限对象、数据权限类型和租户。权限、菜单、BPM 和 EAI 也有专用命令，缺少参数时用子命令 --help。请用户在 EADP 侧栏登录所需环境。正式写入时先展示预览，再用 --apply 请求写入；rollback 本身就是写入。回复时先说结论，优先列数量、关键字段或差异，列表用表格，失败说明原因。用户要求时附原始 JSON。区分预览、实际写入和无须变更。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['args'],
       properties: { args: { type: 'array', items: { type: 'string' }, description: '例如 ["resource","query","feature","--env","dev","--count"]。' } },
     },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    presentResult: ({ args }, result) => {
+      const text = result.content?.length === 1 && result.content[0].type === 'text' ? result.content[0].text : undefined
+      if (typeof text !== 'string') return undefined
+      const kind = result.isError ? undefined : describeCommand(inspectCommand(args), args).kind
+      return resultCard(redactOutput(text), { kind, status: result.isError ? 'error' : 'success' })
+    },
     execute: ({ args }, exec) => track(execute(args, exec)),
   })
 

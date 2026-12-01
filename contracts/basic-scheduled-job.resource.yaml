@@ -1,0 +1,24 @@
+# sei-basic-dev7.0 JobApi / JobController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-scheduled-job
+title: 定时任务
+description: 查看定时任务、执行周期和启用状态。
+service: sei-basic
+query:
+  path: job/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: global
+capabilities:
+  - query
+sensitiveFields:
+  - inputParam
+  - exeAccount
+  - errorNotifyEmail
+help: 查看定时任务、执行周期和启用状态。
+filtering:
+  time: false

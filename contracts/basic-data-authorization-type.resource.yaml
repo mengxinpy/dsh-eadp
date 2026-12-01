@@ -1,0 +1,20 @@
+# sei-basic-dev7.0 DataAuthorizeTypeApi.findAll / DataAuthorizeTypeController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-data-authorization-type
+title: 数据权限类型
+description: 查询后台配置中的数据权限类型。
+service: sei-basic
+query:
+  path: dataAuthorizeType/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: global
+capabilities:
+  - query
+help: 查询后台配置中的数据权限类型。
+filtering:
+  time: false

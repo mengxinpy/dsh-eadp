@@ -64,7 +64,7 @@ test('mixed output expands only standalone JSON lines and keeps the rest verbati
 })
 
 test('scalars, plain text and broken JSON stay verbatim', () => {
-  for (const text of ['123', 'true', 'null', '"quoted"', 'eadp 已完成。', '{not json}', '{"a":1']) {
+  for (const text of ['123', 'true', 'null', '"quoted"', 'eadp 已完成。', '{not json}', '{"a":1', '{"id":99999999999999999999}']) {
     assert.equal(prettyOutput(text, 'success'), text)
   }
 })

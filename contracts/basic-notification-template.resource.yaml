@@ -1,0 +1,30 @@
+# sei-basic-dev7.0 ContentTemplateController.findAll / ContentTemplateApi.findByCode
+schemaVersion: eadp.resource-contract.v2
+id: basic-notification-template
+title: 消息模板
+description: 内容模板列表与按编码查询详情。
+service: sei-basic
+query:
+  path: contentTemplate/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: non-global
+capabilities:
+  - query
+  - detail
+detail:
+  path: contentTemplate/findByCode
+  method: GET
+  selectors:
+    - name: code
+      field: code
+      placement: query
+      valuePlaceholder: code
+      description: 消息模板编码
+help: 内容模板列表与按编码查询详情。
+filtering:
+  time: false

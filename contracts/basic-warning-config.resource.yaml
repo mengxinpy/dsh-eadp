@@ -1,0 +1,20 @@
+# sei-basic-dev7.0 WarningConfigApi.findAll / WarningConfigController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-warning-config
+title: 预警配置
+description: 查询预警规则和已配置的通知方式。
+service: sei-basic
+query:
+  path: warningConfig/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: non-global
+capabilities:
+  - query
+help: 查询预警规则和已配置的通知方式。
+filtering:
+  time: false

@@ -1,0 +1,22 @@
+# sei-basic-dev7.0 TenantApi / TenantController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-tenant
+title: 租户管理
+description: 查询全局环境中已配置的租户。
+service: sei-basic
+query:
+  path: tenant/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: global
+capabilities:
+  - query
+sensitiveFields:
+  - employeeDto
+help: 查询全局环境中已配置的租户。
+filtering:
+  time: false

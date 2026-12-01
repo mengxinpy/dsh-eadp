@@ -104,6 +104,10 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel .ep-card{margin-top:10px;border:1px solid var(--ep-line);border-radius:10px;min-width:0}
       .dsh-eadp-panel .ep-card-head{min-height:42px;padding:7px 10px}
       .dsh-eadp-panel .ep-card-head h3>svg{color:var(--ep-brand)}
+      .dsh-eadp-panel .ep-capability-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .dsh-eadp-panel .ep-doc-link{color:var(--ep-brand);font-size:12px;text-decoration:none}
+      .dsh-eadp-panel .ep-doc-link:hover{text-decoration:underline}
+      .dsh-eadp-panel .ep-doc-link:focus-visible{outline:2px solid var(--ep-brand);outline-offset:2px}
       .dsh-eadp-panel .ep-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
       .dsh-eadp-panel .ep-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
       .dsh-eadp-panel button,.dsh-eadp-panel input{font:inherit;color:inherit;background:transparent;border:1px solid var(--ep-line);border-radius:6px;padding:4px 8px}
@@ -151,18 +155,34 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel .ep-admin[data-admin=GlobalAdmin]{color:var(--ep-admin-global);background:color-mix(in srgb,var(--ep-admin-global) 14%,transparent)}
       .dsh-eadp-panel .ep-admin[data-admin=TenantAdmin]{color:var(--ep-admin-tenant);background:color-mix(in srgb,var(--ep-admin-tenant) 14%,transparent)}
       .dsh-eadp-panel .ep-resource-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-      .dsh-eadp-panel .ep-details summary{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer;list-style:none}
-      .dsh-eadp-panel .ep-details summary::-webkit-details-marker{display:none}
-      .dsh-eadp-panel .ep-details[open] summary{background:var(--ep-tint)}
-      .dsh-eadp-panel .ep-details summary .ep-chevron{opacity:.68}
-      .dsh-eadp-panel .ep-details[open] .ep-chevron{transform:rotate(90deg)}
+      .dsh-eadp-panel .ep-capabilities input{display:block;width:calc(100% - 20px);margin:0 10px 8px}
+      .dsh-eadp-panel .ep-capability-group{border-top:1px solid var(--ep-line)}
+      .dsh-eadp-panel .ep-capability-group>summary{padding:7px 10px;cursor:pointer;font-size:12px;font-weight:650}
+      .dsh-eadp-panel .ep-capability-group .ep-resource{padding-inline-start:17px}
+      .dsh-eadp-panel .ep-details>summary{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer;list-style:none}
+      .dsh-eadp-panel .ep-details>summary::-webkit-details-marker{display:none}
+      .dsh-eadp-panel .ep-details[open]>summary{background:var(--ep-tint)}
+      .dsh-eadp-panel .ep-details>summary .ep-chevron{opacity:.68}
+      .dsh-eadp-panel .ep-details[open]>summary .ep-chevron{transform:rotate(90deg)}
       .dsh-eadp-panel .ep-op-icon{width:25px;height:25px}
       .dsh-eadp-panel .ep-op-icon[data-kind=write]{color:var(--ep-amber);background:color-mix(in srgb,var(--ep-amber) 11%,transparent)}
       .dsh-eadp-panel .ep-op-content{min-width:0;flex:1}
       .dsh-eadp-panel .ep-op-content strong{display:block;font-weight:600}
       .dsh-eadp-panel .ep-output{padding:7px 8px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;margin:4px 0 0;border-radius:6px;background:var(--ep-tint)}
-      .dsh-eadp-panel .ep-detail-body{display:grid;gap:7px;padding:8px 10px 10px}
-      @container (max-width: 240px){.dsh-eadp-panel .ep-card-head,.dsh-eadp-panel .ep-details summary{padding-inline:7px}.dsh-eadp-panel .ep-details summary .ep-status svg{display:none}}
+      .dsh-eadp-panel .ep-detail-body{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:8px 10px 10px}
+      .dsh-eadp-panel .ep-result-view{min-width:0;display:grid;gap:6px;overflow-wrap:anywhere}
+      .dsh-eadp-panel .ep-result-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:3px 9px;margin:0;font-size:12px}
+      .dsh-eadp-panel .ep-result-fields dt{opacity:.72}
+      .dsh-eadp-panel .ep-result-fields dd{margin:0}
+      .dsh-eadp-panel .ep-result-table{min-width:0;overflow-x:auto;border:1px solid var(--ep-line);border-radius:6px}
+      .dsh-eadp-panel .ep-result-table table{width:100%;border-collapse:collapse;font-size:12px;text-align:start}
+      .dsh-eadp-panel .ep-result-table th,.dsh-eadp-panel .ep-result-table td{padding:4px 6px;vertical-align:top;text-align:start}
+      .dsh-eadp-panel .ep-result-table thead{background:var(--ep-tint)}
+      .dsh-eadp-panel .ep-result-table td{border-top:1px solid var(--ep-line);min-width:3em}
+      .dsh-eadp-panel .ep-result-raw{min-width:0;border-top:1px solid var(--ep-line);padding-top:4px}
+      .dsh-eadp-panel .ep-result-raw>summary{cursor:pointer;padding:3px 0;font-size:12px}
+      .dsh-eadp-panel .ep-result-raw>div+div{margin-top:7px}
+      @container (max-width: 240px){.dsh-eadp-panel .ep-card-head,.dsh-eadp-panel .ep-details>summary{padding-inline:7px}.dsh-eadp-panel .ep-details>summary .ep-status svg{display:none}}
     `
 
     // 服务端已把操作输出截到 8 KB；缩进展开后可能成倍放大，超过上限就退回原始文本，避免面板里塞入超长内容。
@@ -172,8 +192,13 @@ window.__ModuleLoader__.load({
     // 只美化对象和数组：单个数字、字符串、true/null 不是可读的 JSON 文档，原样显示更贴近 CLI 输出。
     function prettyValue(text) {
       try {
-        const parsed = JSON.parse(text)
-        return parsed !== null && typeof parsed === 'object' ? JSON.stringify(parsed, null, 2) : null
+        let unsafeNumbers = false
+        const parsed = JSON.parse(text, (_key, value) => {
+          if (typeof value === 'number' &&
+              (!Number.isFinite(value) || Number.isInteger(value) && !Number.isSafeInteger(value))) unsafeNumbers = true
+          return value
+        })
+        return !unsafeNumbers && parsed !== null && typeof parsed === 'object' ? JSON.stringify(parsed, null, 2) : null
       } catch {
         return null
       }
@@ -194,6 +219,61 @@ window.__ModuleLoader__.load({
       if (formatted === null || formatted.length > prettyCharLimit ||
           formatted.split('\n').length > prettyLineLimit) return text
       return formatted
+    }
+
+    function OperationResult({ detail }) {
+      const view = detail.resultView
+      const table = view?.table
+      const hasArgs = detail.args?.length > 0
+      const rawOutput = () => h('pre', { className: 'ep-output' }, prettyOutput(detail.output, detail.status))
+      const shortText = typeof detail.output === 'string' && detail.output.length <= 240 && !detail.output.includes('\n')
+      return h(React.Fragment, null,
+        view ? h('div', { className: 'ep-result-view' },
+          h('strong', { 'data-state': detail.status }, view.title),
+          view.fields.length > 0 && h('dl', { className: 'ep-result-fields' },
+            view.fields.map(([label, value], index) => h(React.Fragment, { key: index },
+              h('dt', null, label), h('dd', null, value)))),
+          table && h('div', { className: 'ep-result-table', tabIndex: 0, role: 'region', 'aria-label': '记录预览' },
+            h('table', null,
+              h('thead', null, h('tr', null, table.columns.map((label, index) => h('th', { key: index, scope: 'col' }, label)))),
+              h('tbody', null, table.rows.map((row, index) =>
+                h('tr', { key: index }, row.map((cell, column) => h('td', { key: column }, cell))))))),
+          table?.remaining > 0 && h('small', null, '另有 ' + table.remaining + ' 条结果'))
+          : h('div', null,
+            h('small', null, detail.status === 'error' ? '错误详情' : '执行结果'),
+            shortText ? h('p', null, prettyOutput(detail.output, detail.status)) : rawOutput()),
+        (view || hasArgs) && h('details', { className: 'ep-result-raw' },
+          h('summary', null, view ? '原始输出' : '命令参数'),
+          view && h('div', null, rawOutput()),
+          hasArgs && h('div', null,
+            view && h('small', null, '命令参数'),
+            h('pre', { className: 'ep-output' }, detail.args.join('\n')))))
+    }
+
+    function Capabilities({ resources }) {
+      const [search, setSearch] = React.useState('')
+      const query = search.trim().toLowerCase()
+      const groups = new Map()
+      for (const resource of resources) {
+        const group = resource.group ?? '其他资源'
+        const words = [group, resource.name, resource.label, resource.scope, ...(resource.actions ?? []), ...(resource.actionLabels ?? [])]
+        if (query && !words.some(word => word?.toLowerCase().includes(query))) continue
+        if (!groups.has(group)) groups.set(group, [])
+        groups.get(group).push(resource)
+      }
+      return h('div', { className: 'ep-capabilities' },
+        h('input', { type: 'search', value: search, placeholder: '搜索可操作项', 'aria-label': '搜索可操作项',
+          onChange: event => setSearch(event.target.value) }),
+        groups.size ? [...groups].map(([group, items]) =>
+          h('details', { className: 'ep-capability-group', key: group, open: query ? true : undefined },
+            h('summary', null, group),
+            h('ul', null, items.map(resource => h('li', { key: resource.name, className: 'ep-resource' },
+              h('div', { className: 'ep-row' }, h('strong', null, resource.label ?? resource.name),
+                resource.scope && h('small', { className: 'ep-meta' }, resource.scope)),
+              resource.actions?.length > 0 && h('div', { className: 'ep-resource-actions' },
+                (resource.actionLabels ?? resource.actions).map((label, index) =>
+                  h('span', { key: resource.actions[index] }, label))))))))
+          : h('p', { className: 'ep-empty ep-muted' }, '没有找到匹配的可操作项。'))
     }
 
     function OperationRow({ item }) {
@@ -226,13 +306,7 @@ window.__ModuleLoader__.load({
             statusIcon && h(Icon, { name: statusIcon, size: 12 }), statusLabels[item.status])),
         open && h('div', { className: 'ep-detail-body' },
           error ? h('p', { role: 'alert' }, error)
-            : !detail ? h('small', null, '正在读取详情…')
-              : h(React.Fragment, null,
-                detail.args?.length > 0 && h('div', null,
-                  h('small', null, '命令参数'),
-                  h('pre', { className: 'ep-output' }, detail.args.join('\n'))),
-                h('div', null, h('small', null, detail.status === 'error' ? '错误详情' : '执行结果'),
-                  h('pre', { className: 'ep-output' }, prettyOutput(detail.output, detail.status)))))))
+            : !detail ? h('small', null, '正在读取详情…') : h(OperationResult, { detail }))))
     }
 
     function Panel() {
@@ -572,15 +646,15 @@ window.__ModuleLoader__.load({
             : state && h('p', { className: 'ep-empty ep-muted' },
                 opHistory ? '没有符合条件的操作记录。' : '暂无操作记录。')),
         h('section', { className: 'ep-card' },
-          h('div', { className: 'ep-row ep-card-head' }, heading('catalog', '可操作项'),
+          h('div', { className: 'ep-row ep-card-head' },
+            h('div', { className: 'ep-capability-heading' }, heading('catalog', '可操作项'),
+              h('a', { className: 'ep-doc-link', href: 'https://ead.changhong.com/sei-kit-web/#/sei-kit-web/doc',
+                target: '_blank', rel: 'noopener noreferrer' }, '接口文档')),
             button(resources === null ? '查看能力' : '收起', toggleResources, false, {
               icon: resources === null ? 'read' : 'chevron', 'aria-expanded': resources !== null,
             })),
           resources !== null && (resources.length
-            ? h('ul', null, resources.map(resource => h('li', { key: resource.name, className: 'ep-resource' },
-                h('strong', { title: resource.name }, resource.label ?? resource.name),
-                resource.actions?.length > 0 && h('div', { className: 'ep-resource-actions' },
-                  (resource.actionLabels ?? resource.actions).map((label, index) => h('span', { key: resource.actions[index] }, label))))))
+            ? h(Capabilities, { resources })
             : h('p', { className: 'ep-empty ep-muted' }, '暂无已注册资源。'))))
     }
 

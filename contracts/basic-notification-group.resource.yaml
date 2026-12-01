@@ -1,0 +1,20 @@
+# sei-basic-dev7.0 GroupApi.findAll / GroupController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-notification-group
+title: 通知群组
+description: 查询当前账号可见的通知群组。
+service: sei-basic
+query:
+  path: group/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: non-global
+capabilities:
+  - query
+help: 查询当前账号可见的通知群组。
+filtering:
+  time: false

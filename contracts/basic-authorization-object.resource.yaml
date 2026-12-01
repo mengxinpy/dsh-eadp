@@ -1,0 +1,20 @@
+# sei-basic-dev7.0 AuthorizeEntityTypeApi / AuthorizeEntityTypeController.findAll
+schemaVersion: eadp.resource-contract.v2
+id: basic-authorization-object
+title: 权限对象
+description: 查询后台配置中的数据权限对象。
+service: sei-basic
+query:
+  path: authorizeEntityType/findAll
+  method: GET
+read: findAll
+identityFields: []
+compareFields: []
+writableFields: []
+tenant:
+  policy: global
+capabilities:
+  - query
+help: 查询后台配置中的数据权限对象。
+filtering:
+  time: false
