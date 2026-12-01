@@ -81,6 +81,14 @@ window.__ModuleLoader__.load({
       h(BrandIcon), title())
     const heading = (icon, label) => h('h3', null, h(Icon, { name: icon }), label)
     const statusLabels = { running: '执行中', success: '成功', error: '失败' }
+    const opKinds = [['', '全部类型'], ['environment', '环境'], ['read', '查询'], ['preview', '预览'], ['write', '写入'], ['help', '帮助']]
+    const opRanges = [['all', '全部时间'], ['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']]
+    function rangeStart(range) {
+      if (range === 'today') { const day = new Date(); day.setHours(0, 0, 0, 0); return day.getTime() }
+      if (range === '7d') return Date.now() - 7 * 86400000
+      if (range === '30d') return Date.now() - 30 * 86400000
+      return undefined
+    }
     const adminLabels = { GlobalAdmin: '全局管理员', TenantAdmin: '租户管理员' }
     const adminLabel = type => adminLabels[type] ?? '管理员'
 
@@ -137,6 +145,8 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel .ep-status[data-state=success]{color:var(--ep-green)}
       .dsh-eadp-panel .ep-status[data-state=running]{color:var(--ep-amber)}
       .dsh-eadp-panel .ep-env-badges{display:flex;flex-wrap:wrap;gap:3px}
+      .dsh-eadp-panel .ep-filter{display:flex;gap:4px}
+      .dsh-eadp-panel .ep-filter select{font-size:11px;padding:2px 4px;border:1px solid var(--ep-line);border-radius:6px;background:transparent;color:inherit}
       .dsh-eadp-panel .ep-admin{display:inline-flex;align-items:center;font-size:11px;border-radius:5px;padding:1px 5px;white-space:nowrap}
       .dsh-eadp-panel .ep-admin[data-admin=GlobalAdmin]{color:var(--ep-admin-global);background:color-mix(in srgb,var(--ep-admin-global) 14%,transparent)}
       .dsh-eadp-panel .ep-admin[data-admin=TenantAdmin]{color:var(--ep-admin-tenant);background:color-mix(in srgb,var(--ep-admin-tenant) 14%,transparent)}
@@ -236,6 +246,32 @@ window.__ModuleLoader__.load({
       const [challenge, setChallenge] = React.useState(null)
       const [confirmDelete, setConfirmDelete] = React.useState(null)
       const [environmentFocus, setEnvironmentFocus] = React.useState(null)
+      const [opFilter, setOpFilter] = React.useState({ kind: '', range: 'all' })
+      const [opHistory, setOpHistory] = React.useState(null)
+      const [opMeta, setOpMeta] = React.useState(null)
+      React.useEffect(() => {
+        if (!state) return undefined
+        if (!opFilter.kind && opFilter.range === 'all') {
+          setOpHistory(null)
+          setOpMeta(null)
+          return undefined
+        }
+        const controller = new AbortController()
+        const query = new URLSearchParams({ limit: '50' })
+        if (opFilter.kind) query.set('kind', opFilter.kind)
+        const from = rangeStart(opFilter.range)
+        if (from !== undefined) query.set('from', String(from))
+        void request('/operations?' + query.toString(), controller.signal).then(
+          result => {
+            if (controller.signal.aborted) return
+            setOpHistory(result.operations ?? [])
+            setOpMeta({ count: result.count, degraded: result.persistDegraded })
+          },
+          error => { if (!controller.signal.aborted) setOpMeta({ error: error.message }) },
+        )
+        return () => controller.abort()
+      }, [state, opFilter.kind, opFilter.range])
+
       const [stripEdges, setStripEdges] = React.useState({ left: false, right: false })
       const strip = React.useRef(null)
       const stripId = React.useId()
@@ -519,9 +555,22 @@ window.__ModuleLoader__.load({
           state && !environments.length && !loginForm && h('p', { className: 'ep-empty ep-muted' }, '暂无环境。'),
           loginForm && renderLogin()),
         h('section', { className: 'ep-card' },
-          h('div', { className: 'ep-card-head ep-row' }, heading('history', '最近操作')),
-          operations.length ? h('ol', null, operations.map(item => h(OperationRow, { key: item.id, item })))
-            : state && h('p', { className: 'ep-empty ep-muted' }, '暂无操作记录。')),
+          h('div', { className: 'ep-card-head ep-row' }, heading('history', '最近操作'),
+            state && h('div', { className: 'ep-filter' },
+              h('select', {
+                value: opFilter.kind, 'aria-label': '按类型筛选操作',
+                onChange: event => setOpFilter({ ...opFilter, kind: event.target.value }),
+              }, opKinds.map(([value, label]) => h('option', { key: value, value }, label))),
+              h('select', {
+                value: opFilter.range, 'aria-label': '按时间筛选操作',
+                onChange: event => setOpFilter({ ...opFilter, range: event.target.value }),
+              }, opRanges.map(([value, label]) => h('option', { key: value, value }, label))))),
+          opMeta?.error && h('p', { className: 'ep-feedback', role: 'alert' }, h(Icon, { name: 'error', size: 14 }), opMeta.error),
+          state?.persistDegraded && h('p', { className: 'ep-empty ep-muted' }, '操作记录未能写入本机，重启后会丢失。'),
+          (opHistory ?? operations).length
+            ? h('ol', null, (opHistory ?? operations).map(item => h(OperationRow, { key: item.id, item })))
+            : state && h('p', { className: 'ep-empty ep-muted' },
+                opHistory ? '没有符合条件的操作记录。' : '暂无操作记录。')),
         h('section', { className: 'ep-card' },
           h('div', { className: 'ep-row ep-card-head' }, heading('catalog', '可操作项'),
             button(resources === null ? '查看能力' : '收起', toggleResources, false, {
