@@ -4,12 +4,14 @@
 
 ## 安装
 
+**目标 EADP 环境须接入新版网关。** 插件通过新版网关登录、申请 API Key 和调用接口。
+
 使用 DeepSeek Harness 0.2.0-rc.1 及以上（`>=0.2.0-rc.1 <0.3.0`），并安装 Node.js 22 或更高版本和上游 `eadp-cli`。若尚未安装 CLI，运行 `npm install -g eadp-cli`。
 
 在 DSH 打开「设置 → 插件管理 → 添加插件」，粘贴下方命令里的安装包地址，安装时选择「立即启用」。也可以用终端下载到桌面 profile，再在「已安装插件」中启用。
 
 ```sh
-dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.10.tgz
+dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.11.tgz
 ```
 
 Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打开 **EADP** 标签页。
