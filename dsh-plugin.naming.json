@@ -5,7 +5,7 @@
     "namespace": "kustai",
     "name": "eadp",
     "coordinate": "kustai/eadp",
-    "packageName": "dsh-eadp"
+    "packageName": "dsh-eadp-manager"
   },
   "names": {
     "pluginNames": [

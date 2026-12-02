@@ -1,10 +1,11 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-eadp',
+  id: 'dsh-eadp-manager',
   factory(require) {
     const React = require('react')
     const h = React.createElement
     const tabId = 'dsh-eadp'
     const title = () => 'EADP'
+    const subtitle = '组织人员、权限与平台配置'
     const prefix = '/api/plugins/eadp'
     const clock = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' })
     const calendar = new Intl.DateTimeFormat('en-CA', {
@@ -100,6 +101,8 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel h2{font-size:18px}.dsh-eadp-panel h3{font-size:13px}
       .dsh-eadp-panel svg{flex:none}
       .dsh-eadp-panel .ep-header{min-height:36px;padding:0 2px 2px}
+      .dsh-eadp-panel .ep-heading{display:flex;align-items:center;gap:8px;min-width:0}
+      .dsh-eadp-panel .ep-subtitle{display:block;font-size:11px;line-height:1.4}
       .dsh-eadp-panel .ep-op-icon{display:inline-grid;flex:none;place-items:center;border-radius:7px;color:var(--ep-brand);background:var(--ep-brand-bg)}
       .dsh-eadp-panel .ep-card{margin-top:10px;border:1px solid var(--ep-line);border-radius:10px;min-width:0}
       .dsh-eadp-panel .ep-card-head{min-height:42px;padding:7px 10px}
@@ -149,7 +152,11 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel .ep-status[data-state=success]{color:var(--ep-green)}
       .dsh-eadp-panel .ep-status[data-state=running]{color:var(--ep-amber)}
       .dsh-eadp-panel .ep-env-badges{display:flex;flex-wrap:wrap;gap:3px}
-      .dsh-eadp-panel .ep-filter{display:flex;gap:4px}
+      .dsh-eadp-panel .ep-history-title>button{display:flex;justify-content:space-between;width:100%;padding:8px 10px;min-height:42px;border:0;border-radius:9px;color:inherit;font-size:inherit;font-weight:inherit;text-align:start}
+      .dsh-eadp-panel .ep-history-title>button>span{display:flex;align-items:center;gap:8px}
+      .dsh-eadp-panel .ep-history-title .ep-chevron{opacity:.68}
+      .dsh-eadp-panel .ep-history-title button[aria-expanded=true] .ep-chevron{transform:rotate(90deg)}
+      .dsh-eadp-panel .ep-filter{display:flex;gap:4px;flex-wrap:wrap;padding:0 10px 8px}
       .dsh-eadp-panel .ep-filter select{font-size:11px;padding:2px 4px;border:1px solid var(--ep-line);border-radius:6px;background:transparent;color:inherit}
       .dsh-eadp-panel .ep-admin{display:inline-flex;align-items:center;font-size:11px;border-radius:5px;padding:1px 5px;white-space:nowrap}
       .dsh-eadp-panel .ep-admin[data-admin=GlobalAdmin]{color:var(--ep-admin-global);background:color-mix(in srgb,var(--ep-admin-global) 14%,transparent)}
@@ -320,11 +327,13 @@ window.__ModuleLoader__.load({
       const [challenge, setChallenge] = React.useState(null)
       const [confirmDelete, setConfirmDelete] = React.useState(null)
       const [environmentFocus, setEnvironmentFocus] = React.useState(null)
+      const [historyOpen, setHistoryOpen] = React.useState(true)
+      const historyId = React.useId()
       const [opFilter, setOpFilter] = React.useState({ kind: '', range: 'all' })
       const [opHistory, setOpHistory] = React.useState(null)
       const [opMeta, setOpMeta] = React.useState(null)
       React.useEffect(() => {
-        if (!state) return undefined
+        if (!state || !historyOpen) return undefined
         if (!opFilter.kind && opFilter.range === 'all') {
           setOpHistory(null)
           setOpMeta(null)
@@ -344,7 +353,7 @@ window.__ModuleLoader__.load({
           error => { if (!controller.signal.aborted) setOpMeta({ error: error.message }) },
         )
         return () => controller.abort()
-      }, [state, opFilter.kind, opFilter.range])
+      }, [state, historyOpen, opFilter.kind, opFilter.range])
 
       const [stripEdges, setStripEdges] = React.useState({ left: false, right: false })
       const strip = React.useRef(null)
@@ -602,7 +611,8 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'dsh-eadp-panel' },
         h('style', null, css),
         h('header', { className: 'ep-row ep-header' },
-          h('h2', null, h(BrandIcon, { size: 34 }), 'EADP'),
+          h('div', { className: 'ep-heading' }, h(BrandIcon, { size: 34 }),
+            h('div', null, h('h2', null, title()), h('small', { className: 'ep-subtitle' }, subtitle))),
           focusedEnvironment && h('a', {
             className: 'ep-open-portal', href: focusedEnvironment.baseUrl + '/#/user/login', target: '_blank', rel: 'noreferrer',
             title: '在浏览器中打开 ' + focusedEnvironment.baseUrl + '/#/user/login',
@@ -629,7 +639,12 @@ window.__ModuleLoader__.load({
           state && !environments.length && !loginForm && h('p', { className: 'ep-empty ep-muted' }, '暂无环境。'),
           loginForm && renderLogin()),
         h('section', { className: 'ep-card' },
-          h('div', { className: 'ep-card-head ep-row' }, heading('history', '最近操作'),
+          h('h3', { className: 'ep-history-title' },
+            h('button', { type: 'button', 'aria-expanded': historyOpen, 'aria-controls': historyId,
+              onClick: () => setHistoryOpen(open => !open) },
+              h('span', null, h(Icon, { name: 'history' }), '最近操作'),
+              h(Icon, { name: 'chevron', size: 14, className: 'ep-chevron' }))),
+          h('div', { id: historyId, hidden: !historyOpen },
             state && h('div', { className: 'ep-filter' },
               h('select', {
                 value: opFilter.kind, 'aria-label': '按类型筛选操作',
@@ -638,13 +653,13 @@ window.__ModuleLoader__.load({
               h('select', {
                 value: opFilter.range, 'aria-label': '按时间筛选操作',
                 onChange: event => setOpFilter({ ...opFilter, range: event.target.value }),
-              }, opRanges.map(([value, label]) => h('option', { key: value, value }, label))))),
-          opMeta?.error && h('p', { className: 'ep-feedback', role: 'alert' }, h(Icon, { name: 'error', size: 14 }), opMeta.error),
-          state?.persistDegraded && h('p', { className: 'ep-empty ep-muted' }, '操作记录未能写入本机，重启后会丢失。'),
-          (opHistory ?? operations).length
-            ? h('ol', null, (opHistory ?? operations).map(item => h(OperationRow, { key: item.id, item })))
-            : state && h('p', { className: 'ep-empty ep-muted' },
-                opHistory ? '没有符合条件的操作记录。' : '暂无操作记录。')),
+              }, opRanges.map(([value, label]) => h('option', { key: value, value }, label)))),
+            opMeta?.error && h('p', { className: 'ep-feedback', role: 'alert' }, h(Icon, { name: 'error', size: 14 }), opMeta.error),
+            state?.persistDegraded && h('p', { className: 'ep-empty ep-muted' }, '操作记录未能写入本机，重启后会丢失。'),
+            (opHistory ?? operations).length
+              ? h('ol', null, (opHistory ?? operations).map(item => h(OperationRow, { key: item.id, item })))
+              : state && h('p', { className: 'ep-empty ep-muted' },
+                  opHistory ? '没有符合条件的操作记录。' : '暂无操作记录。'))),
         h('section', { className: 'ep-card' },
           h('div', { className: 'ep-row ep-card-head' },
             h('div', { className: 'ep-capability-heading' }, heading('catalog', '可操作项'),
@@ -661,7 +676,7 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       ctx.effect(() => ctx.sidebarRightTabs.register({
         id: tabId, kind: tabId, priority: 'extension', title,
-        guide: [{ id: 'open', order: 50, title, icon: BrandIcon, description: () => '登录 EADP、切换环境及查看最近操作。' }],
+        guide: [{ id: 'open', order: 50, title, icon: BrandIcon, description: () => subtitle }],
       }), 'EADP sidebar tab')
       ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
         { name: 'sidebar.right.pane.tab', key: tabId }, Panel,
@@ -671,6 +686,6 @@ window.__ModuleLoader__.load({
       )), 'EADP sidebar tab title')
     }
     // prettyOutput 是纯函数，随客户端模块一并导出，供 node --test 直接覆盖；宿主只读取 name/inject/apply。
-    return { name: 'dsh-eadp/client', inject: ['slots', 'sidebarRightTabs', 'sidebarRight'], apply, prettyOutput }
+    return { name: 'dsh-eadp-manager/client', inject: ['slots', 'sidebarRightTabs', 'sidebarRight'], apply, prettyOutput }
   },
 })

@@ -1,18 +1,20 @@
-# DSH EADP 插件
+# EADP 管理插件（dsh-eadp-manager）
 
-在 DeepSeek Harness 聊天里查询和操作 EADP。右侧栏的 **EADP** 标签页展示环境、可操作项和最近操作的执行状态。
+在对话中管理 EADP 的组织、员工和权限，维护消息通知、定时任务、流程等后台配置。右侧栏的 **EADP** 标签页可查看环境、可操作项和最近操作，正式变更由用户确认后执行。
 
 ## 安装
 
 使用 DeepSeek Harness 0.2.0-rc.1 及以上（`>=0.2.0-rc.1 <0.3.0`），并安装 Node.js 22 或更高版本和上游 `eadp-cli`。若尚未安装 CLI，运行 `npm install -g eadp-cli`。
 
-在终端运行以下命令安装到桌面 profile。
+在 DSH 打开「设置 → 插件管理 → 添加插件」，粘贴下方命令里的安装包地址，安装时选择「立即启用」。也可以用终端下载到桌面 profile，再在「已安装插件」中启用。
 
 ```sh
-dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-0.2.9.tgz
+dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.10.tgz
 ```
 
-Web profile 将命令里的 `desktop` 换成 `web`。也可以在「设置 → 插件 → 添加」中粘贴安装包链接。重载 DSH 后，在右侧栏打开 **EADP** 标签页。
+Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打开 **EADP** 标签页。
+
+从 `dsh-eadp` 升级时，在「已安装插件」卸载旧包，再在原 profile 安装并启用 `dsh-eadp-manager`，即可继续使用已保存的环境和操作记录。
 
 插件优先使用配置项 `config.executable` 或环境变量 `EADP_EXECUTABLE` 指定的 CLI 绝对路径。macOS 默认查找 Homebrew 路径及 DSH 的 `PATH`。Windows 查找 DSH 的 `PATH` 和当前用户的 npm 目录，支持 `eadp.exe` 及 npm 安装的 `eadp.cmd`。
 
@@ -25,7 +27,7 @@ Web profile 将命令里的 `desktop` 换成 `web`。也可以在「设置 → �
 - 资源写入、同步、权限变更和流程配置可以先预览。正式执行和回滚会通过 DSH 发起单次确认。
 - 高亮卡片表示当前使用的环境。左右滑动并点击卡片可以查看环境信息、选用、重新登录、退出登录或删除。退出登录会移除本机凭据并保留环境地址。删除环境会同时移除地址和本机凭据。
 - Key 保存在 DSH profile 的本地文件 `eadp/connections.json` 中，失效前重启 DSH 仍可使用。管理员密码只用于本次认证。使用旧版 macOS 钥匙串的用户升级后需要重新添加环境并登录。侧栏显示失效日期，所选日期当天起需要重新登录。
-- 最近操作显示中文名称和执行状态，可按类型和时间筛选。展开可查看数量、记录预览、变更摘要或错误原因，继续展开「原始输出」可核对 JSON 和命令参数。CLI 操作日志及回滚记录位于本次运行的临时配置目录。
+- 点击「最近操作」标题可收起整组记录，再点一次可恢复。展开后可按类型和时间筛选，点击单条记录可查看数量、记录预览、变更摘要或错误原因。「原始输出」可核对 JSON 和命令参数。CLI 操作日志及回滚记录位于本次运行的临时配置目录。
 
 插件通过本机 CLI 执行，实际可用的资源和子命令取决于 CLI 版本。平台签发的凭据按所选日期失效。
 
@@ -37,4 +39,4 @@ Web profile 将命令里的 `desktop` 换成 `web`。也可以在「设置 → �
 
 ## 发布约定
 
-每次插件有改动都递增 `package.json` 的版本号。运行测试，再用 `npm pack --pack-destination dist` 生成 `dist/dsh-eadp-<版本>.tgz`，更新 README 里的 jsDelivr 安装命令。提交代码和安装包后，使用 `scripts/build-market-index.mjs` 将市场索引指向这次发布的提交。推送 GitHub 后验证 CDN 安装命令。
+每次插件有改动都递增 `package.json` 的版本号。运行测试，再用 `npm pack --pack-destination dist` 生成 `dist/dsh-eadp-manager-<版本>.tgz`，更新 README 里的 jsDelivr 安装命令。提交代码和安装包后，使用 `scripts/build-market-index.mjs` 将市场索引指向这次发布的提交。推送 GitHub 后验证 CDN 安装命令。

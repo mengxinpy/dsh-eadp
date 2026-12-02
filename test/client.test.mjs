@@ -12,9 +12,9 @@ const plugin = definition.factory(name => {
 })
 const prettyOutput = plugin.prettyOutput
 
-test('client module registers as dsh-eadp and exposes the sidebar pretty printer', () => {
-  assert.equal(definition.id, 'dsh-eadp')
-  assert.equal(plugin.name, 'dsh-eadp/client')
+test('client module registers as dsh-eadp-manager and exposes the sidebar pretty printer', () => {
+  assert.equal(definition.id, 'dsh-eadp-manager')
+  assert.equal(plugin.name, 'dsh-eadp-manager/client')
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(typeof prettyOutput, 'function')
 })
