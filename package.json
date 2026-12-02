@@ -1,6 +1,6 @@
 {
   "name": "dsh-eadp",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "DeepSeek Harness 的 EADP 管理员登录、AI 工具与操作侧栏",
   "type": "module",
   "icon": "./icon.svg",

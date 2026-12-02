@@ -649,7 +649,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ep-row ep-card-head' },
             h('div', { className: 'ep-capability-heading' }, heading('catalog', '可操作项'),
               h('a', { className: 'ep-doc-link', href: 'https://ead.changhong.com/sei-kit-web/#/sei-kit-web/doc',
-                target: '_blank', rel: 'noopener noreferrer' }, '接口文档')),
+                target: '_blank', rel: 'noopener noreferrer' }, '文档中心')),
             button(resources === null ? '查看能力' : '收起', toggleResources, false, {
               icon: resources === null ? 'read' : 'chevron', 'aria-expanded': resources !== null,
             })),

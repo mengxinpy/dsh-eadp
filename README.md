@@ -4,9 +4,15 @@
 
 ## 安装
 
-1. 使用 DeepSeek Harness 0.2.0-rc.1 及以上（`>=0.2.0-rc.1 <0.3.0`，Web 版与桌面端共用同一套客户端），确认已安装 Node.js 22 或更高版本和上游 `eadp-cli`。若尚未安装 CLI，运行 `npm install -g eadp-cli`。
-2. 在 DSH 的「设置 → 插件 → 添加」中输入本插件目录或打包后的 `dsh-eadp-0.2.8.tgz` 的绝对路径，按界面提示重载。
-3. 在右侧栏打开 **EADP** 标签页，登录并保存环境，或先保存地址。
+使用 DeepSeek Harness 0.2.0-rc.1 及以上（`>=0.2.0-rc.1 <0.3.0`），并安装 Node.js 22 或更高版本和上游 `eadp-cli`。若尚未安装 CLI，运行 `npm install -g eadp-cli`。
+
+在终端运行以下命令安装到桌面 profile。
+
+```sh
+dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-0.2.9.tgz
+```
+
+Web profile 将命令里的 `desktop` 换成 `web`。也可以在「设置 → 插件 → 添加」中粘贴安装包链接。重载 DSH 后，在右侧栏打开 **EADP** 标签页。
 
 插件优先使用配置项 `config.executable` 或环境变量 `EADP_EXECUTABLE` 指定的 CLI 绝对路径。macOS 默认查找 Homebrew 路径及 DSH 的 `PATH`。Windows 查找 DSH 的 `PATH` 和当前用户的 npm 目录，支持 `eadp.exe` 及 npm 安装的 `eadp.cmd`。
 
@@ -28,3 +34,7 @@
 ## 本地验证
 
 运行 `npm test` 验证命令边界、登录验权与侧栏接口。运行 `npm pack` 生成可安装的本地包。
+
+## 发布约定
+
+每次插件有改动都递增 `package.json` 的版本号。运行测试，再用 `npm pack --pack-destination dist` 生成 `dist/dsh-eadp-<版本>.tgz`，更新 README 里的 jsDelivr 安装命令。提交代码和安装包后，使用 `scripts/build-market-index.mjs` 将市场索引指向这次发布的提交。推送 GitHub 后验证 CDN 安装命令。
