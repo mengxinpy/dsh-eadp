@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { isEnvironmentName, login, parseEnvironmentUrl, shanghaiDate } from './lib/auth.mjs'
 import { describeCapabilities, describeCommand, inspectCommand } from './lib/commands.mjs'
-import { createKeychain } from './lib/connections.mjs'
+import { createConnectionStore } from './lib/connections.mjs'
 import { createOperations } from './lib/operations.mjs'
 import { describeResult, resultCard } from './lib/result-view.mjs'
 import { createContractSync } from './lib/resource-contracts.mjs'
@@ -42,7 +42,7 @@ function redactOutput(value) {
 
 export function apply(ctx, config = {}) {
   const executable = config.executable ?? process.env.EADP_EXECUTABLE ??
-    (existsSync('/opt/homebrew/bin/eadp') ? '/opt/homebrew/bin/eadp' : 'eadp')
+    (process.platform === 'darwin' && existsSync('/opt/homebrew/bin/eadp') ? '/opt/homebrew/bin/eadp' : 'eadp')
   if (typeof executable !== 'string' || !executable.trim() || (executable !== 'eadp' && !isAbsolute(executable))) {
     throw new Error('EADP CLI 的 executable 须为绝对路径或 eadp。')
   }
@@ -50,7 +50,7 @@ export function apply(ctx, config = {}) {
   const configDir = mkdtempSync(join(tmpdir(), 'dsh-eadp-'))
   const localConfigDir = resolve(process.env.EADP_CONFIG_DIR ?? join(homedir(), '.eadp-cli'))
   const syncContracts = createContractSync(configDir, localConfigDir)
-  const keychain = createKeychain(ctx.get('profileContext')?.dir ??
+  const connectionStore = createConnectionStore(ctx.get('profileContext')?.dir ??
     resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'profiles', 'desktop'))
   const environments = new Map()
   const operations = createOperations({ capacity: config.operationsCapacity })
@@ -79,7 +79,7 @@ export function apply(ctx, config = {}) {
   function initialize() {
     restoration ??= track((async () => {
       await restoreHistory()
-      const { connections, currentEnvironment: selected } = await keychain.load(lifecycle.signal)
+      const { connections, currentEnvironment: selected } = await connectionStore.load(lifecycle.signal)
       await writeRuntimeConfig(connections, selected)
       for (const connection of connections) environments.set(connection.environment, connection)
       currentEnvironment = selected
@@ -100,7 +100,7 @@ export function apply(ctx, config = {}) {
 
   async function commit(next, selected) {
     await writeRuntimeConfig([...next.values()], selected)
-    await keychain.save([...next.values()], selected, lifecycle.signal)
+    await connectionStore.save([...next.values()], selected, lifecycle.signal)
     environments.clear()
     for (const [alias, connection] of next) environments.set(alias, connection)
     currentEnvironment = selected

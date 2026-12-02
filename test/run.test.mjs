@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { runEadp } from '../lib/run.mjs'
+import { resolveWindowsEadp, runEadp } from '../lib/run.mjs'
 
 const runNode = (script, options = {}, args = []) =>
   runEadp(['-e', script, '--', ...args], { executable: process.execPath, ...options })
@@ -98,4 +98,32 @@ test('an absolute npm bin can find its adjacent node in a desktop process', { sk
   await symlink(process.execPath, join(dir, 'node'))
   await writeFile(exe, '#!/usr/bin/env node\nconsole.log(process.env.PATH.split(":")[0])', { mode: 0o755 })
   assert.deepEqual(await runEadp([], { executable: exe }), { isError: false, content: dir })
+})
+
+test('Windows npm shims resolve to the package JavaScript entry across npm layouts', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'eadp Windows 用户 '))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  for (const [shimDirectory, modules] of [
+    [join(dir, 'npm'), join(dir, 'npm', 'node_modules')],
+    [join(dir, 'node_modules', '.bin'), join(dir, 'node_modules')],
+  ]) {
+    const root = join(modules, 'eadp-cli')
+    const entry = join(root, 'dist', 'bin.js')
+    const shim = join(shimDirectory, 'eadp.cmd')
+    await mkdir(join(root, 'dist'), { recursive: true })
+    await mkdir(shimDirectory, { recursive: true })
+    await writeFile(shim, '@exit /b 73\n')
+    await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'eadp-cli', bin: { eadp: 'dist/bin.js' } }))
+    await writeFile(entry, 'console.log(JSON.stringify(process.argv.slice(2)))\n')
+    assert.deepEqual(resolveWindowsEadp(shim, dir, {}), { entry: entry })
+    assert.deepEqual(resolveWindowsEadp('eadp', dir, { Path: '"' + shimDirectory + '"' }), { entry: entry })
+    if (process.platform === 'win32') {
+      const args = ['name=复杂参数', 'literal & | > %C%']
+      assert.deepEqual(await runEadp(args, { executable: shim }), { content: JSON.stringify(args), isError: false })
+    }
+  }
+  assert.deepEqual(resolveWindowsEadp('eadp', dir, { AppData: dir }), {
+    entry: join(dir, 'npm', 'node_modules', 'eadp-cli', 'dist', 'bin.js'),
+  })
+  assert.throws(() => resolveWindowsEadp(join(dir, 'missing.cmd'), dir, {}), /找不到 eadp-cli/)
 })
