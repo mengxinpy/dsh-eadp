@@ -60,12 +60,14 @@ function mapJsonResponse(res, project) {
   }
 }
 
+const rawLimit = 24_000
+
 function sidebarOperation({ operation }) {
   if (!operation.output) return { result: null }
   const text = redact(operation.output)
+  const raw = text.length > rawLimit ? text.slice(0, rawLimit) + '\n…（已截断）' : text
   const view = describeResult(text, operation) ?? operation.resultView
-  if (!view) return /^[\s]*[\[{]/.test(text) ? { result: null }
-    : { result: null, text: text.slice(0, 1200) + (text.length > 1200 ? '…' : '') }
+  if (!view) return { result: null, text: raw }
   const result = { title: view.title, fields: view.fields.filter(([name]) => !sensitiveKey(name)) }
   if (view.table) {
     const shown = view.table.columns.map((name, index) => sensitiveKey(name) ? -1 : index).filter(index => index >= 0)
@@ -75,7 +77,7 @@ function sidebarOperation({ operation }) {
       remaining: view.table.remaining,
     }
   }
-  return { result }
+  return { result, text: raw }
 }
 
 async function body(req) {

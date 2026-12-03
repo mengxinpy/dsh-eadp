@@ -110,9 +110,58 @@ function Environments({ state, busy, act }) {
           button('删除', () => setConfirm({ action: 'delete', environment: focused.name }), { className: 'eadp-button eadp-danger', disabled: busy }))))
 }
 
+const prettyCharLimit = 24_000
+const prettyLineLimit = 600
+
+// 只美化对象和数组：单个数字、字符串、true/null 不是可读的 JSON 文档，原样显示更贴近 CLI 输出。
+function prettyValue(text) {
+  try {
+    let unsafeNumbers = false
+    const parsed = JSON.parse(text, (_key, value) => {
+      if (typeof value === 'number' &&
+          (!Number.isFinite(value) || Number.isInteger(value) && !Number.isSafeInteger(value))) unsafeNumbers = true
+      return value
+    })
+    return !unsafeNumbers && parsed !== null && typeof parsed === 'object' ? JSON.stringify(parsed, null, 2) : null
+  } catch {
+    return null
+  }
+}
+
+function prettyOutput(text) {
+  if (!text.trim()) return '暂无输出。'
+  if (text.length > prettyCharLimit) return text
+  let formatted = prettyValue(text)
+  if (formatted === null && text.includes('\n')) {
+    formatted = text.split('\n').map(line => {
+      const trimmed = line.trim()
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return line
+      return prettyValue(trimmed) ?? line
+    }).join('\n')
+  }
+  if (formatted === null || formatted.length > prettyCharLimit ||
+      formatted.split('\n').length > prettyLineLimit) return text
+  return formatted
+}
+
+function jsonTokens(text) {
+  if (text.length > prettyCharLimit || !/(?:^|\n)\s*[\[{]/.test(text)) return text
+  const tokens = []
+  let end = 0
+  for (const token of text.matchAll(/("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g)) {
+    tokens.push(text.slice(end, token.index))
+    end = token.index + token[0].length
+    const type = token[1] ? (/^\s*:/.test(text.slice(end)) ? 'key' : 'string') : token[2] ? 'number' : 'literal'
+    tokens.push(h('span', { key: token.index, 'data-json': type }, token[0]))
+  }
+  tokens.push(text.slice(end))
+  return tokens
+}
+
 function Result({ value }) {
   const view = value.result
   const table = view?.table
+  const raw = typeof value.text === 'string' ? value.text.trim() : ''
   return h(Fragment, null,
     view && h('strong', { className: 'eadp-result-title' }, view.title),
     view?.fields.length > 0 && h('dl', { className: 'eadp-result-fields' }, view.fields.map(([name, value], index) =>
@@ -122,7 +171,11 @@ function Result({ value }) {
         h('thead', null, h('tr', null, table.columns.map((column, index) => h('th', { key: index, scope: 'col' }, column)))),
         h('tbody', null, table.rows.map((row, index) => h('tr', { key: index }, row.map((value, cell) => h('td', { key: cell }, value))))))),
     table?.remaining > 0 && h('small', null, '另有 ' + table.remaining + ' 条结果'),
-    !view && (value.text ? h('pre', { className: 'eadp-result-text' }, value.text) : h('small', null, '暂无执行结果。')))
+    !view && (raw ? h('pre', { className: 'eadp-result-text' }, jsonTokens(prettyOutput(raw)))
+      : h('small', null, '暂无执行结果。')),
+    view && raw && h('details', { className: 'eadp-result-raw' },
+      h('summary', null, '原始输出'),
+      h('pre', { className: 'eadp-output' }, jsonTokens(prettyOutput(raw)))))
 }
 
 function Operation({ item }) {
