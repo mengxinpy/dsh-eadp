@@ -110,22 +110,59 @@ function Environments({ state, busy, act }) {
           button('删除', () => setConfirm({ action: 'delete', environment: focused.name }), { className: 'eadp-button eadp-danger', disabled: busy }))))
 }
 
-const prettyCharLimit = 24_000
-const prettyLineLimit = 600
+const prettyCharLimit = 60_000
+
+// 只在字符串之外补换行与缩进：数值（含超出安全整数的 ID）按原字面量保留，不做解析再序列化。
+function indentJson(text) {
+  const lines = []
+  const pad = depth => '  '.repeat(depth)
+  let depth = 0
+  let current = ''
+  let quoted = false
+  let escaped = false
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (quoted) {
+      current += char
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === '"') quoted = false
+      continue
+    }
+    if (char === '"') { quoted = true; current += char; continue }
+    if (char === ' ' || char === '\n' || char === '\r' || char === '\t') continue
+    if (char === '{' || char === '[') {
+      const close = char === '{' ? '}' : ']'
+      const skipped = /^\s*/.exec(text.slice(index + 1))[0].length
+      if (text[index + 1 + skipped] === close) {
+        current += char + close
+        index += skipped + 1
+        continue
+      }
+      current += char
+      lines.push(current)
+      current = pad(++depth)
+      continue
+    }
+    if (char === '}' || char === ']') {
+      lines.push(current)
+      current = pad(--depth) + char
+      continue
+    }
+    if (char === ',') { lines.push(current + ','); current = pad(depth); continue }
+    if (char === ':') { current += ': '; continue }
+    current += char
+  }
+  if (current) lines.push(current)
+  return lines.join('\n')
+}
 
 // 只美化对象和数组：单个数字、字符串、true/null 不是可读的 JSON 文档，原样显示更贴近 CLI 输出。
 function prettyValue(text) {
-  try {
-    let unsafeNumbers = false
-    const parsed = JSON.parse(text, (_key, value) => {
-      if (typeof value === 'number' &&
-          (!Number.isFinite(value) || Number.isInteger(value) && !Number.isSafeInteger(value))) unsafeNumbers = true
-      return value
-    })
-    return !unsafeNumbers && parsed !== null && typeof parsed === 'object' ? JSON.stringify(parsed, null, 2) : null
-  } catch {
-    return null
-  }
+  const trimmed = text.trim()
+  if (!/^[[{]/.test(trimmed) || !/[\]}]$/.test(trimmed)) return null
+  try { JSON.parse(trimmed) } catch { return null }
+  return indentJson(trimmed)
 }
 
 function prettyOutput(text) {
@@ -139,8 +176,7 @@ function prettyOutput(text) {
       return prettyValue(trimmed) ?? line
     }).join('\n')
   }
-  if (formatted === null || formatted.length > prettyCharLimit ||
-      formatted.split('\n').length > prettyLineLimit) return text
+  if (formatted === null || formatted.length > prettyCharLimit) return text
   return formatted
 }
 
@@ -158,10 +194,14 @@ function jsonTokens(text) {
   return tokens
 }
 
+const omission = '\n[其余输出已省略]'
+
 function Result({ value }) {
   const view = value.result
   const table = view?.table
-  const raw = typeof value.text === 'string' ? value.text.trim() : ''
+  const text = typeof value.text === 'string' ? value.text.trim() : ''
+  const truncated = text.endsWith(omission)
+  const raw = truncated ? text.slice(0, -omission.length).trim() : text
   return h(Fragment, null,
     view && h('strong', { className: 'eadp-result-title' }, view.title),
     view?.fields.length > 0 && h('dl', { className: 'eadp-result-fields' }, view.fields.map(([name, value], index) =>
@@ -175,7 +215,9 @@ function Result({ value }) {
       : h('small', null, '暂无执行结果。')),
     view && raw && h('details', { className: 'eadp-result-raw' },
       h('summary', null, '原始输出'),
-      h('pre', { className: 'eadp-output' }, jsonTokens(prettyOutput(raw)))))
+      h('pre', { className: 'eadp-output' }, jsonTokens(prettyOutput(raw)))),
+    truncated && h('small', { className: 'eadp-result-truncated' },
+      '本机只保留前 ' + raw.length + ' 个字符，完整输出请在本机终端执行 eadp 查看。'))
 }
 
 function Operation({ item }) {

@@ -84,6 +84,7 @@ body { margin: 0; }
 .eadp-output [data-json=string] { color: var(--green); }
 .eadp-output [data-json=number] { color: var(--violet); }
 .eadp-output [data-json=literal] { color: var(--amber); }
+.eadp-result-truncated { display: block; margin-top: 4px; padding: 4px 6px; border-left: 2px solid var(--amber); color: #7a5a12; font-size: 11px; line-height: 1.5; background: #fdf6e6; }
 .eadp-viewer-content { min-height: 0; padding: 10px; }
 .eadp-viewer .eadp-card { margin-bottom: 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .eadp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 9px; flex-wrap: wrap; padding: 8px 9px; }

@@ -32,7 +32,7 @@ function operationArguments(args) {
   })
 }
 
-const operationOutputLimit = 8192
+const operationOutputLimit = 65_536
 
 function redactOutput(value) {
   return value
