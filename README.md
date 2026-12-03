@@ -11,7 +11,7 @@
 在 DSH 打开「设置 → 插件管理 → 添加插件」，粘贴下方命令里的安装包地址，安装时选择「立即启用」。也可以用终端下载到桌面 profile，再在「已安装插件」中启用。
 
 ```sh
-dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.12.tgz
+dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.13.tgz
 ```
 
 Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打开 **dsh-eadp-manager** 标签页。
