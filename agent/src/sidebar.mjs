@@ -1,0 +1,300 @@
+import { createElement as h, Fragment, useEffect, useId, useRef, useState } from 'react'
+
+const dateTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' })
+const adminLabels = { GlobalAdmin: '全局管理员', TenantAdmin: '租户管理员' }
+const statuses = { running: '执行中', success: '成功', error: '失败' }
+const operationKinds = { '': '全部类型', environment: '环境', read: '查询', preview: '预览', write: '写入', help: '帮助' }
+const operationTimes = { all: '全部时间', today: '今天', '7d': '近 7 天', '30d': '近 30 天' }
+
+async function request(path, signal, data) {
+  const options = { signal, headers: { 'X-DSH-EADP': '1' }, cache: 'no-store' }
+  if (data !== undefined) {
+    options.method = 'POST'
+    options.headers['Content-Type'] = 'application/json'
+    options.body = JSON.stringify(data)
+  }
+  const response = await fetch('/view/' + path, options)
+  const result = await response.json().catch(() => null)
+  if (!response.ok || !result) throw new Error(result?.error ?? 'EADP 侧栏请求失败。')
+  return result
+}
+
+const button = (label, onClick, props = {}) => h('button', {
+  className: 'eadp-button', type: 'button', onClick, ...props,
+}, label)
+const arrow = () => h('span', { className: 'eadp-arrow', 'aria-hidden': true })
+
+function Environments({ state, busy, act, openPanel }) {
+  const [adding, setAdding] = useState(false)
+  const [focus, setFocus] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  const strip = useRef(null)
+  const formId = useId()
+  const environments = state?.environments ?? []
+  const current = state?.currentEnvironment
+  const focused = environments.find(item => item.name === focus) ?? environments.find(item => item.name === current) ?? environments[0]
+
+  function updateEdges() {
+    const el = strip.current
+    if (!el) return
+    const next = { left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth + 1 < el.scrollWidth }
+    setEdges(previous => previous.left === next.left && previous.right === next.right ? previous : next)
+  }
+
+  useEffect(() => {
+    if (!strip.current) return
+    const observer = new ResizeObserver(updateEdges)
+    observer.observe(strip.current)
+    updateEdges()
+    return () => observer.disconnect()
+  }, [environments.length])
+
+  function scroll(direction) {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    strip.current?.scrollBy({ left: direction * 112, behavior })
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    const address = new FormData(event.currentTarget).get('address')
+    if (await act('save', { address }, '已保存环境地址。')) setAdding(false)
+  }
+
+  async function confirmAction() {
+    const { action, environment } = confirm
+    const message = action === 'delete' ? '已删除环境。' : '已退出登录，环境地址已保留。'
+    if (await act(action, { environment }, message)) setConfirm(null)
+  }
+
+  const confirming = confirm?.environment === focused?.name && confirm
+  return h('section', { className: 'eadp-card' },
+    h('div', { className: 'eadp-card-head' }, h('h2', null, '环境列表'),
+      h('div', { className: 'eadp-actions' },
+        (edges.left || edges.right) && h(Fragment, null,
+          button('‹', () => scroll(-1), { disabled: !edges.left, 'aria-label': '向左滚动环境' }),
+          button('›', () => scroll(1), { disabled: !edges.right, 'aria-label': '向右滚动环境' })),
+        button(adding ? '取消新增' : '新增环境', () => { setConfirm(null); setAdding(value => !value) }, {
+          disabled: !state || busy, 'aria-expanded': adding, 'aria-controls': formId,
+        }))),
+    adding && h('form', { className: 'eadp-env-form', id: formId, onSubmit: save },
+      h('label', null, 'EADP 地址', h('input', { name: 'address', placeholder: '域名或门户网址', inputMode: 'url', autoComplete: 'off', required: true, maxLength: 350, disabled: busy })),
+      h('button', { type: 'submit', className: 'eadp-button eadp-primary', disabled: busy }, '保存地址')),
+    environments.length > 0 ? h('ul', { className: 'eadp-tiles', ref: strip, onScroll: updateEdges }, environments.map(item =>
+      h('li', { key: item.name }, h('button', { className: 'eadp-tile', type: 'button', title: item.baseUrl, disabled: busy,
+        'aria-current': item.name === current ? 'true' : undefined, 'aria-pressed': item.name === focused?.name,
+        onClick: () => { setConfirm(null); setFocus(item.name) } },
+      h('strong', null, item.name),
+      h('span', { className: 'eadp-tile-meta' },
+        h('span', { className: 'eadp-status', 'data-state': item.signedIn ? 'success' : item.expired ? 'error' : undefined },
+          item.signedIn ? '已登录' : item.expired ? '已失效' : '未登录'),
+        adminLabels[item.adminType] && h('span', { className: 'eadp-admin', 'data-admin': item.adminType }, adminLabels[item.adminType]))))))
+      : !adding && h('p', { className: 'eadp-empty' }, state ? '暂无环境。' : '正在读取环境…'),
+    focused && h('div', { className: 'eadp-env-detail' },
+      h('p', { className: 'eadp-address' }, focused.baseUrl),
+      (focused.tenantCode || focused.expiresOn) && h('small', null,
+        [focused.tenantCode && '租户 ' + focused.tenantCode, focused.expiresOn && '失效日期 ' + focused.expiresOn].filter(Boolean).join(' · ')),
+      confirming ? h(Fragment, null,
+        h('p', { className: 'eadp-confirm-text' }, confirming.action === 'delete'
+          ? '删除「' + focused.name + '」的本机环境地址和凭据？'
+          : '清除「' + focused.name + '」的本机凭据并保留地址？'),
+        h('div', { className: 'eadp-actions' },
+          button(confirming.action === 'delete' ? '确认删除' : '确认退出', confirmAction, { className: 'eadp-button eadp-danger', disabled: busy }),
+          button('取消', () => setConfirm(null), { disabled: busy })))
+        : h('div', { className: 'eadp-actions' },
+          focused.name !== current && button('选用', () => act('select', { environment: focused.name }, '已切换当前环境。'), { className: 'eadp-button eadp-primary', disabled: busy }),
+          focused.name === current && button(focused.signedIn || focused.expired ? '重新登录' : '登录', openPanel, { disabled: busy }),
+          (focused.signedIn || focused.expired) && button('退出登录', () => setConfirm({ action: 'logout', environment: focused.name }), { disabled: busy }),
+          button('删除', () => setConfirm({ action: 'delete', environment: focused.name }), { className: 'eadp-button eadp-danger', disabled: busy }))))
+}
+
+function Result({ value, openPanel }) {
+  const view = value.result
+  const table = view?.table
+  return h(Fragment, null,
+    view && h('strong', null, view.title),
+    view?.fields.length > 0 && h('dl', { className: 'eadp-result-fields' }, view.fields.map(([name, value], index) =>
+      h(Fragment, { key: index }, h('dt', null, name), h('dd', null, value)))),
+    table && h('div', { className: 'eadp-result-table', tabIndex: 0, role: 'region', 'aria-label': '记录预览' },
+      h('table', null,
+        h('thead', null, h('tr', null, table.columns.map((column, index) => h('th', { key: index, scope: 'col' }, column)))),
+        h('tbody', null, table.rows.map((row, index) => h('tr', { key: index }, row.map((value, cell) => h('td', { key: cell }, value))))))),
+    table?.remaining > 0 && h('small', null, '另有 ' + table.remaining + ' 条结果'),
+    value.hasFullResult && button('在本机查看完整记录', openPanel),
+    !view && !value.hasFullResult && h('small', null, '暂无执行结果。'))
+}
+
+function Operation({ item, openPanel }) {
+  const [open, setOpen] = useState(false)
+  const [detail, setDetail] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!open || item.status === 'running') return
+    const controller = new AbortController()
+    request('operations/' + item.id, controller.signal).then(
+      value => { if (!controller.signal.aborted) { setError(''); setDetail(value) } },
+      error => { if (!controller.signal.aborted) setError(error.message) },
+    )
+    return () => controller.abort()
+  }, [open, item.id, item.status])
+
+  return h('li', null, h('details', { className: 'eadp-operation', onToggle: event => setOpen(event.currentTarget.open) },
+    h('summary', null, arrow(), h('span', { className: 'eadp-operation-main' },
+      h('strong', null, item.label ?? item.command),
+      h('small', null, [item.environment, dateTime.format(new Date(item.time)), typeof item.durationMs === 'number' && (item.durationMs / 1000).toFixed(1) + ' 秒'].filter(Boolean).join(' · '))),
+    h('span', { className: 'eadp-status', 'data-state': item.status }, statuses[item.status])),
+    open && h('div', { className: 'eadp-result' },
+      error ? h('p', { role: 'alert' }, error) : detail ? h(Result, { value: detail, openPanel })
+        : h('small', null, item.status === 'running' ? '执行完成后显示结果。' : '正在读取结果…'))))
+}
+
+function since(range) {
+  if (range === 'today') { const date = new Date(); date.setHours(0, 0, 0, 0); return date.getTime() }
+  return Date.now() - (range === '7d' ? 7 : 30) * 86_400_000
+}
+
+function History({ state, openPanel }) {
+  const [open, setOpen] = useState(true)
+  const [kind, setKind] = useState('')
+  const [range, setRange] = useState('all')
+  const [result, setResult] = useState(null)
+  const historyId = useId()
+  const filtered = kind !== '' || range !== 'all'
+  useEffect(() => {
+    if (!state || !filtered || !open) return
+    const controller = new AbortController()
+    const query = new URLSearchParams({ limit: '50' })
+    if (kind) query.set('kind', kind)
+    if (range !== 'all') query.set('from', String(since(range)))
+    request('operations?' + query, controller.signal).then(
+      value => { if (!controller.signal.aborted) setResult(value) },
+      error => { if (!controller.signal.aborted) setResult({ error: error.message }) },
+    )
+    return () => controller.abort()
+  }, [state, open, filtered, kind, range])
+
+  const records = filtered ? result?.operations : state?.operations
+  const select = (label, value, change, options) => h('select', { 'aria-label': label, value, onChange: event => {
+    setResult(null)
+    change(event.target.value)
+  } }, Object.entries(options).map(([key, text]) => h('option', { key, value: key }, text)))
+
+  return h('section', { className: 'eadp-card' },
+    h('h2', { className: 'eadp-card-title' }, h('button', { type: 'button', className: 'eadp-history-toggle', 'aria-expanded': open,
+      'aria-controls': historyId, onClick: () => setOpen(value => !value) }, '最近操作',
+    records?.length > 0 && h('small', { 'aria-hidden': true }, records.length + ' 条'), arrow())),
+    h('div', { id: historyId, hidden: !open },
+      state && h('div', { className: 'eadp-filters' },
+        select('按类型筛选操作', kind, setKind, operationKinds), select('按时间筛选操作', range, setRange, operationTimes)),
+      state?.persistDegraded && h('p', { className: 'eadp-empty' }, '操作记录未能写入本机。'),
+      result?.error && filtered ? h('p', { className: 'eadp-empty', role: 'alert' }, result.error)
+        : records?.length ? h('ol', { className: 'eadp-operations' }, records.map(item => h(Operation, { key: item.id, item, openPanel })))
+          : h('p', { className: 'eadp-empty' }, !state || filtered && !result ? '正在读取记录…' : filtered ? '没有匹配的操作记录。' : '暂无操作记录。')))
+}
+
+function Catalog() {
+  const [open, setOpen] = useState(false)
+  const [resources, setResources] = useState(null)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const contentId = useId()
+  useEffect(() => {
+    if (!open || resources) return
+    const controller = new AbortController()
+    request('resources', controller.signal).then(
+      value => { if (!controller.signal.aborted) setResources(value.resources) },
+      error => { if (!controller.signal.aborted) setError(error.message) },
+    )
+    return () => controller.abort()
+  }, [open, resources])
+
+  const groups = new Map()
+  const query = search.trim().toLowerCase()
+  for (const item of resources ?? []) {
+    const group = item.group ?? '其他资源'
+    const words = [group, item.name, item.label, item.scope, ...(item.actions ?? []), ...(item.actionLabels ?? [])]
+    if (query && !words.some(word => word?.toLowerCase().includes(query))) continue
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group).push(item)
+  }
+  return h('section', { className: 'eadp-card' },
+    h('div', { className: 'eadp-card-head' }, h('h2', null, '可操作项'), h('div', { className: 'eadp-actions' },
+      h('a', { href: 'https://ead.changhong.com/sei-kit-web/#/sei-kit-web/doc', target: '_blank', rel: 'noreferrer' }, '文档中心'),
+      button(open ? '收起' : '查看能力', () => { setError(''); setOpen(value => !value) }, { 'aria-expanded': open, 'aria-controls': contentId }))),
+    h('div', { id: contentId, hidden: !open },
+      error ? h('p', { className: 'eadp-empty', role: 'alert' }, error) : !resources ? h('p', { className: 'eadp-empty' }, '正在读取可操作项…')
+        : h(Fragment, null,
+          h('input', { className: 'eadp-catalog-search', type: 'search', placeholder: '搜索可操作项', 'aria-label': '搜索可操作项', value: search, onChange: event => setSearch(event.target.value) }),
+          groups.size ? Array.from(groups, ([group, items]) => h('details', { className: 'eadp-capability-group', key: group, open: query ? true : undefined },
+            h('summary', null, arrow(), group),
+            h('ul', null, items.map(item => h('li', { key: item.name },
+              h('strong', null, item.label ?? item.name), item.scope && h('small', null, item.scope),
+              h('div', { className: 'eadp-capability-tags' }, (item.actionLabels ?? item.actions ?? []).map((action, index) => h('span', { key: index }, action))))))))
+            : h('p', { className: 'eadp-empty' }, query ? '没有找到匹配的可操作项。' : '暂无可操作项。'))))
+}
+
+export function Sidebar() {
+  const [state, setState] = useState(null)
+  const [connectionError, setConnectionError] = useState(false)
+  const [feedback, setFeedback] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const updating = useRef(false)
+  const revision = useRef(0)
+
+  async function refresh(signal) {
+    const stamp = ++revision.current
+    try {
+      const result = await request('state', signal)
+      if (!signal?.aborted && stamp === revision.current) { setState(result); setConnectionError(false) }
+    } catch {
+      if (!signal?.aborted && stamp === revision.current) setConnectionError(true)
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer
+    async function poll() {
+      if (!updating.current) await refresh(controller.signal)
+      if (!controller.signal.aborted) timer = setTimeout(poll, 2200)
+    }
+    void poll()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [])
+
+  async function act(path, data, message) {
+    if (updating.current) return false
+    updating.current = true
+    revision.current++
+    setBusy(true)
+    setFeedback(null)
+    try {
+      const result = await request(path, undefined, data)
+      if (path !== 'open-panel') await refresh()
+      setFeedback({ message: result.message ?? message })
+      return true
+    } catch (error) {
+      setFeedback({ error: true, message: error.message })
+      return false
+    } finally {
+      updating.current = false
+      setBusy(false)
+    }
+  }
+
+  const openPanel = () => void act('open-panel', {})
+  return h('aside', { className: 'eadp-side eadp-viewer', 'aria-label': 'EADP 侧栏' },
+    h('header', { className: 'eadp-top eadp-viewer-header' },
+      h('img', { src: '/view/icon.svg', alt: '' }),
+      h('div', null, h('h1', null, 'EADP'), h('small', null, '组织人员、权限与平台配置')),
+      button('本机管理', openPanel, { className: 'eadp-button eadp-manage', disabled: busy,
+        title: '在系统浏览器登录、确认写入或查看完整记录' })),
+    h('div', { className: 'eadp-body eadp-viewer-content' },
+      connectionError && h('p', { role: 'status', className: 'eadp-feedback' }, '连接已断开，请重新打开 EADP 侧栏。'),
+      feedback && h('p', { className: 'eadp-feedback', role: feedback.error ? 'alert' : 'status' }, feedback.message),
+      state?.pendingApprovals > 0 && h('div', { className: 'eadp-pending' },
+        h('span', { role: 'status' }, state.pendingApprovals + ' 条写入待确认'), button('去本机确认', openPanel, { disabled: busy })),
+      h(Environments, { state, busy, act, openPanel }),
+      h(History, { state, openPanel }),
+      h(Catalog)))
+}

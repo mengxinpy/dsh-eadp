@@ -20,6 +20,10 @@ Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打
 
 插件优先使用配置项 `config.executable` 或环境变量 `EADP_EXECUTABLE` 指定的 CLI 绝对路径。macOS 默认查找 Homebrew 路径及 DSH 的 `PATH`。Windows 查找 DSH 的 `PATH` 和当前用户的 npm 目录，支持 `eadp.exe` 及 npm 安装的 `eadp.cmd`。
 
+## Codex 与 WorkBuddy
+
+**EADP Manager 0.1.4** 为两款客户端提供同一份安装包。Codex 从本地插件源安装，WorkBuddy 使用本地自定义 MCP 连接器。右侧面板支持环境管理、操作记录筛选和结果预览，以及分组搜索可操作项。登录、正式写入确认和原始结果在系统浏览器里处理。[下载安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.4/eadp-agent-0.1.4.zip) · [安装步骤](https://github.com/mengxinpy/dsh-eadp/blob/eadp-agent-v0.1.4/agent/README.md) · [更新说明](https://github.com/mengxinpy/dsh-eadp/releases/tag/eadp-agent-v0.1.4)
+
 ## 登录与操作
 
 - 在 EADP 侧栏输入域名或粘贴浏览器中的门户网址，再填管理员账号、密码和失效日期。插件会自动识别门户域名，在后台验证管理员身份、申请访问凭据并配置 CLI。
