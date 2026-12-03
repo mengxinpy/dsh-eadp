@@ -1,6 +1,7 @@
 import { createElement as h, Fragment, useEffect, useId, useRef, useState } from 'react'
 
 const dateTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' })
+const pluginName = 'dsh-eadp-manager'
 const adminLabels = { GlobalAdmin: '全局管理员', TenantAdmin: '租户管理员' }
 const statuses = { running: '执行中', success: '成功', error: '失败' }
 const operationKinds = { '': '全部类型', environment: '环境', read: '查询', preview: '预览', write: '写入', help: '帮助' }
@@ -24,7 +25,7 @@ const button = (label, onClick, props = {}) => h('button', {
 }, label)
 const arrow = () => h('span', { className: 'eadp-arrow', 'aria-hidden': true })
 
-function Environments({ state, busy, act, openPanel }) {
+function Environments({ state, busy, act }) {
   const [adding, setAdding] = useState(false)
   const [focus, setFocus] = useState(null)
   const [confirm, setConfirm] = useState(null)
@@ -103,28 +104,28 @@ function Environments({ state, busy, act, openPanel }) {
           button('取消', () => setConfirm(null), { disabled: busy })))
         : h('div', { className: 'eadp-actions' },
           focused.name !== current && button('选用', () => act('select', { environment: focused.name }, '已切换当前环境。'), { className: 'eadp-button eadp-primary', disabled: busy }),
-          focused.name === current && button(focused.signedIn || focused.expired ? '重新登录' : '登录', openPanel, { disabled: busy }),
+          h('a', { className: 'eadp-button eadp-portal', href: focused.baseUrl + '/#/user/login',
+            target: '_blank', rel: 'noopener noreferrer', title: '打开 ' + focused.name + ' 的门户登录页' }, '登录门户'),
           (focused.signedIn || focused.expired) && button('退出登录', () => setConfirm({ action: 'logout', environment: focused.name }), { disabled: busy }),
           button('删除', () => setConfirm({ action: 'delete', environment: focused.name }), { className: 'eadp-button eadp-danger', disabled: busy }))))
 }
 
-function Result({ value, openPanel }) {
+function Result({ value }) {
   const view = value.result
   const table = view?.table
   return h(Fragment, null,
-    view && h('strong', null, view.title),
+    view && h('strong', { className: 'eadp-result-title' }, view.title),
     view?.fields.length > 0 && h('dl', { className: 'eadp-result-fields' }, view.fields.map(([name, value], index) =>
-      h(Fragment, { key: index }, h('dt', null, name), h('dd', null, value)))),
+      h('div', { className: 'eadp-field', key: index }, h('dt', null, name), h('dd', null, value)))),
     table && h('div', { className: 'eadp-result-table', tabIndex: 0, role: 'region', 'aria-label': '记录预览' },
       h('table', null,
         h('thead', null, h('tr', null, table.columns.map((column, index) => h('th', { key: index, scope: 'col' }, column)))),
         h('tbody', null, table.rows.map((row, index) => h('tr', { key: index }, row.map((value, cell) => h('td', { key: cell }, value))))))),
     table?.remaining > 0 && h('small', null, '另有 ' + table.remaining + ' 条结果'),
-    value.hasFullResult && button('在本机查看完整记录', openPanel),
-    !view && !value.hasFullResult && h('small', null, '暂无执行结果。'))
+    !view && (value.text ? h('pre', { className: 'eadp-result-text' }, value.text) : h('small', null, '暂无执行结果。')))
 }
 
-function Operation({ item, openPanel }) {
+function Operation({ item }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState('')
@@ -143,8 +144,8 @@ function Operation({ item, openPanel }) {
       h('strong', null, item.label ?? item.command),
       h('small', null, [item.environment, dateTime.format(new Date(item.time)), typeof item.durationMs === 'number' && (item.durationMs / 1000).toFixed(1) + ' 秒'].filter(Boolean).join(' · '))),
     h('span', { className: 'eadp-status', 'data-state': item.status }, statuses[item.status])),
-    open && h('div', { className: 'eadp-result' },
-      error ? h('p', { role: 'alert' }, error) : detail ? h(Result, { value: detail, openPanel })
+    open && h('div', { className: 'eadp-result', 'data-kind': item.kind, 'data-state': item.status },
+      error ? h('p', { role: 'alert' }, error) : detail ? h(Result, { value: detail })
         : h('small', null, item.status === 'running' ? '执行完成后显示结果。' : '正在读取结果…'))))
 }
 
@@ -153,7 +154,7 @@ function since(range) {
   return Date.now() - (range === '7d' ? 7 : 30) * 86_400_000
 }
 
-function History({ state, openPanel }) {
+function History({ state }) {
   const [open, setOpen] = useState(true)
   const [kind, setKind] = useState('')
   const [range, setRange] = useState('all')
@@ -188,7 +189,7 @@ function History({ state, openPanel }) {
         select('按类型筛选操作', kind, setKind, operationKinds), select('按时间筛选操作', range, setRange, operationTimes)),
       state?.persistDegraded && h('p', { className: 'eadp-empty' }, '操作记录未能写入本机。'),
       result?.error && filtered ? h('p', { className: 'eadp-empty', role: 'alert' }, result.error)
-        : records?.length ? h('ol', { className: 'eadp-operations' }, records.map(item => h(Operation, { key: item.id, item, openPanel })))
+        : records?.length ? h('ol', { className: 'eadp-operations' }, records.map(item => h(Operation, { key: item.id, item })))
           : h('p', { className: 'eadp-empty' }, !state || filtered && !result ? '正在读取记录…' : filtered ? '没有匹配的操作记录。' : '暂无操作记录。')))
 }
 
@@ -226,10 +227,12 @@ function Catalog() {
         : h(Fragment, null,
           h('input', { className: 'eadp-catalog-search', type: 'search', placeholder: '搜索可操作项', 'aria-label': '搜索可操作项', value: search, onChange: event => setSearch(event.target.value) }),
           groups.size ? Array.from(groups, ([group, items]) => h('details', { className: 'eadp-capability-group', key: group, open: query ? true : undefined },
-            h('summary', null, arrow(), group),
+            h('summary', null, arrow(), group, h('small', { className: 'eadp-group-count', 'aria-hidden': true }, items.length)),
             h('ul', null, items.map(item => h('li', { key: item.name },
-              h('strong', null, item.label ?? item.name), item.scope && h('small', null, item.scope),
-              h('div', { className: 'eadp-capability-tags' }, (item.actionLabels ?? item.actions ?? []).map((action, index) => h('span', { key: index }, action))))))))
+              h('div', { className: 'eadp-capability-row' }, h('strong', null, item.label ?? item.name),
+                item.scope && h('small', null, item.scope)),
+              h('div', { className: 'eadp-capability-tags' }, (item.actionLabels ?? item.actions ?? []).map((action, index) =>
+                h('span', { key: index, 'data-action': item.actions?.[index] }, action))))))))
             : h('p', { className: 'eadp-empty' }, query ? '没有找到匹配的可操作项。' : '暂无可操作项。'))))
 }
 
@@ -270,7 +273,7 @@ export function Sidebar() {
     setFeedback(null)
     try {
       const result = await request(path, undefined, data)
-      if (path !== 'open-panel') await refresh()
+      if (path !== 'open-approval') await refresh()
       setFeedback({ message: result.message ?? message })
       return true
     } catch (error) {
@@ -282,19 +285,16 @@ export function Sidebar() {
     }
   }
 
-  const openPanel = () => void act('open-panel', {})
-  return h('aside', { className: 'eadp-side eadp-viewer', 'aria-label': 'EADP 侧栏' },
+  return h('aside', { className: 'eadp-side eadp-viewer', 'aria-label': pluginName + ' 侧栏' },
     h('header', { className: 'eadp-top eadp-viewer-header' },
       h('img', { src: '/view/icon.svg', alt: '' }),
-      h('div', null, h('h1', null, 'EADP'), h('small', null, '组织人员、权限与平台配置')),
-      button('本机管理', openPanel, { className: 'eadp-button eadp-manage', disabled: busy,
-        title: '在系统浏览器登录、确认写入或查看完整记录' })),
+      h('div', null, h('h1', null, pluginName), h('small', null, '组织人员、权限与平台配置'))),
     h('div', { className: 'eadp-body eadp-viewer-content' },
       connectionError && h('p', { role: 'status', className: 'eadp-feedback' }, '连接已断开，请重新打开 EADP 侧栏。'),
       feedback && h('p', { className: 'eadp-feedback', role: feedback.error ? 'alert' : 'status' }, feedback.message),
       state?.pendingApprovals > 0 && h('div', { className: 'eadp-pending' },
-        h('span', { role: 'status' }, state.pendingApprovals + ' 条写入待确认'), button('去本机确认', openPanel, { disabled: busy })),
-      h(Environments, { state, busy, act, openPanel }),
-      h(History, { state, openPanel }),
+        h('span', { role: 'status' }, state.pendingApprovals + ' 条写入待确认'), button('确认写入', () => void act('open-approval', {}), { disabled: busy })),
+      h(Environments, { state, busy, act }),
+      h(History, { state }),
       h(Catalog)))
 }

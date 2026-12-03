@@ -1,6 +1,6 @@
 # EADP 管理插件（dsh-eadp-manager）
 
-在对话中管理 EADP 的组织、员工和权限，维护消息通知、定时任务、流程等后台配置。右侧栏的 **EADP** 标签页可查看环境、可操作项和最近操作，正式变更由用户确认后执行。
+在对话中管理 EADP 的组织、员工和权限，维护消息通知、定时任务、流程等后台配置。右侧栏的 **dsh-eadp-manager** 标签页可查看环境、可操作项和最近操作，正式变更由用户确认后执行。
 
 ## 安装
 
@@ -11,10 +11,10 @@
 在 DSH 打开「设置 → 插件管理 → 添加插件」，粘贴下方命令里的安装包地址，安装时选择「立即启用」。也可以用终端下载到桌面 profile，再在「已安装插件」中启用。
 
 ```sh
-dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.11.tgz
+dsh plugin --profile desktop add https://cdn.jsdelivr.net/gh/mengxinpy/dsh-eadp@main/dist/dsh-eadp-manager-0.2.12.tgz
 ```
 
-Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打开 **EADP** 标签页。
+Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打开 **dsh-eadp-manager** 标签页。
 
 从 `dsh-eadp` 升级时，在「已安装插件」卸载旧包，再在原 profile 安装并启用 `dsh-eadp-manager`，即可继续使用已保存的环境和操作记录。
 
@@ -22,7 +22,7 @@ Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打
 
 ## Codex 与 WorkBuddy
 
-**EADP Manager 0.1.4** 为两款客户端提供同一份安装包。Codex 从本地插件源安装，WorkBuddy 使用本地自定义 MCP 连接器。右侧面板支持环境管理、操作记录筛选和结果预览，以及分组搜索可操作项。登录、正式写入确认和原始结果在系统浏览器里处理。[下载安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.4/eadp-agent-0.1.4.zip) · [安装步骤](https://github.com/mengxinpy/dsh-eadp/blob/eadp-agent-v0.1.4/agent/README.md) · [更新说明](https://github.com/mengxinpy/dsh-eadp/releases/tag/eadp-agent-v0.1.4)
+**dsh-eadp-manager 0.1.6** 为两款客户端提供同一份安装包。Codex 从本地插件源安装，WorkBuddy 使用本地自定义 MCP 连接器。右侧面板支持环境管理、门户登录、操作记录筛选和结果预览，以及分组搜索可操作项。[下载安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.6/eadp-agent-0.1.6.zip) · [安装步骤](agent/README.md) · [更新说明](https://github.com/mengxinpy/dsh-eadp/releases/tag/eadp-agent-v0.1.6)
 
 ## 登录与操作
 

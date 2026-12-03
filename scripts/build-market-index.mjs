@@ -44,7 +44,7 @@ const index = {
   plugins: [
     {
       name: pkg.name,
-      title: { en: 'EADP', zh: 'EADP' },
+      title: { en: pkg.name, zh: pkg.name },
       description: {
         en: pkg.description,
         zh: pkg.description,

@@ -7,10 +7,24 @@ export function sensitiveKey(key) {
 
 export function redact(value) {
   // CLI compact output is normally JSON. Treat compound and numeric secrets like strings.
+  const stringify = entry => JSON.stringify(entry, (key, field) => sensitiveKey(key) ? masked : field)
   try {
-    const parsed = JSON.parse(value)
-    return JSON.stringify(parsed, (key, entry) => sensitiveKey(key) ? masked : entry)
+    return stringify(JSON.parse(value))
   } catch {
+    const lines = value.trim().split('\n')
+    if (lines.length > 1) {
+      try {
+        const meta = JSON.parse(lines[0])
+        if (meta?.type === 'meta' && Array.isArray(meta.schema) && meta.schema.every(key => typeof key === 'string')) {
+          const hidden = meta.schema.map(sensitiveKey)
+          return [stringify(meta), ...lines.slice(1).map(line => {
+            const row = JSON.parse(line)
+            if (row?.type === 'row' && Array.isArray(row.v)) row.v = row.v.map((field, index) => hidden[index] ? masked : field)
+            return stringify(row)
+          })].join('\n')
+        }
+      } catch { /* Fall back to the CLI diagnostics sanitizer. */ }
+    }
     return value
       .replace(/([?&])([\w-]+)=([^\s&#"']+)/g, (match, separator, key) => sensitiveKey(key) ? separator + key + '=' + masked : match)
       .replace(/("([\w-]+)"\s*:\s*)("(?:\\.|[^"\\])*"|\d+|null|true|false)/gi, (match, prefix, key) => sensitiveKey(key) ? prefix + '"' + masked + '"' : match)

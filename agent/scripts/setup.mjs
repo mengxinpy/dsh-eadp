@@ -10,7 +10,7 @@ const command = process.execPath
 const args = [fileURLToPath(new URL('./plugins/eadp/runtime/mcp.mjs', import.meta.url)), host]
 const env = executable ? { EADP_EXECUTABLE: executable } : undefined
 if (host === 'workbuddy') {
-  console.log(JSON.stringify({ mcpServers: { eadp: { type: 'stdio', command, args, env, timeout: 120000 } } }, null, 2))
+  console.log(JSON.stringify({ mcpServers: { 'dsh-eadp-manager': { type: 'stdio', command, args, env, timeout: 120000 } } }, null, 2))
 } else {
   console.log('[mcp_servers.eadp]')
   console.log('command = ' + JSON.stringify(command))

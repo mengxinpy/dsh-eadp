@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const tabId = 'dsh-eadp'
-    const title = () => 'EADP'
+    const title = () => 'dsh-eadp-manager'
     const subtitle = '组织人员、权限与平台配置'
     const prefix = '/api/plugins/eadp'
     const clock = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' })
@@ -78,7 +78,7 @@ window.__ModuleLoader__.load({
         alt: '', 'aria-hidden': true, draggable: false, style: { display: 'block', flex: 'none' },
       })
     }
-    const brandLabel = () => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 3 } },
+    const brandLabel = () => h('span', { title: title(), style: { display: 'inline-flex', alignItems: 'center', gap: 3 } },
       h(BrandIcon), title())
     const heading = (icon, label) => h('h3', null, h(Icon, { name: icon }), label)
     const statusLabels = { running: '执行中', success: '成功', error: '失败' }
@@ -189,6 +189,36 @@ window.__ModuleLoader__.load({
       .dsh-eadp-panel .ep-result-raw{min-width:0;border-top:1px solid var(--ep-line);padding-top:4px}
       .dsh-eadp-panel .ep-result-raw>summary{cursor:pointer;padding:3px 0;font-size:12px}
       .dsh-eadp-panel .ep-result-raw>div+div{margin-top:7px}
+      .dsh-eadp-panel{--ep-violet:light-dark(#673a96,#d3b6ff);--ep-teal:light-dark(#126c66,#8be2d5);--ep-canvas:color-mix(in srgb,var(--ep-brand) 4%,transparent)}
+      .dsh-eadp-panel .ep-heading>div{min-width:0}
+      .dsh-eadp-panel .ep-heading h2{font-size:clamp(14px,6cqw,19px);overflow-wrap:anywhere;letter-spacing:-.025em}
+      .dsh-eadp-panel .ep-capabilities input{background:var(--ep-canvas);min-height:31px}
+      .dsh-eadp-panel .ep-capability-group>summary{display:flex;align-items:center;gap:7px;list-style:none;min-height:35px;color:var(--ep-brand)}
+      .dsh-eadp-panel .ep-capability-group>summary::-webkit-details-marker{display:none}
+      .dsh-eadp-panel .ep-capability-group[open]>summary{background:var(--ep-brand-bg)}
+      .dsh-eadp-panel .ep-capability-group[open]>summary svg{transform:rotate(90deg)}
+      .dsh-eadp-panel .ep-group-count{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+      .dsh-eadp-panel .ep-capability-group>ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:7px;padding:8px;background:var(--ep-canvas)}
+      .dsh-eadp-panel .ep-capability-group .ep-resource{min-width:0;padding:8px;border:1px solid var(--ep-line);border-radius:8px;background:var(--dsw-alias-surface-primary,light-dark(#fff,#242632))}
+      .dsh-eadp-panel .ep-resource .ep-row{gap:4px 6px}
+      .dsh-eadp-panel .ep-resource-actions span{--ep-action:var(--ep-brand);border:1px solid color-mix(in srgb,var(--ep-action) 21%,transparent);background:color-mix(in srgb,var(--ep-action) 10%,transparent);color:var(--ep-action)}
+      .dsh-eadp-panel .ep-resource-actions :is([data-action=compare],[data-action$=" compare"],[data-action$=" detail"]){--ep-action:var(--ep-violet)}
+      .dsh-eadp-panel .ep-resource-actions :is([data-action=sync],[data-action$=" sync"],[data-action$=" export"]){--ep-action:var(--ep-teal)}
+      .dsh-eadp-panel .ep-resource-actions :is([data-action=write],[data-action=rollback],[data-action$=" create"],[data-action$=" configure"],[data-action*=" apply"],[data-action*=" assign"],[data-action*=" revoke"],[data-action$=" import"]){--ep-action:var(--ep-amber)}
+      .dsh-eadp-panel .ep-result-view{--ep-result:var(--ep-brand);padding:8px;border:1px solid color-mix(in srgb,var(--ep-result) 24%,var(--ep-line));border-radius:8px;background:color-mix(in srgb,var(--ep-result) 5%,transparent)}
+      .dsh-eadp-panel .ep-result-view[data-kind=preview]{--ep-result:var(--ep-violet)}
+      .dsh-eadp-panel .ep-result-view[data-kind=write]{--ep-result:var(--ep-green)}
+      .dsh-eadp-panel .ep-result-view[data-state=error]{--ep-result:var(--ep-red)}
+      .dsh-eadp-panel .ep-result-title{color:var(--ep-result);border-inline-start:3px solid currentColor;padding-inline-start:7px}
+      .dsh-eadp-panel .ep-result-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:5px}
+      .dsh-eadp-panel .ep-field{min-width:0;padding:5px 7px;border:1px solid var(--ep-line);border-radius:6px}
+      .dsh-eadp-panel .ep-field dd{font-weight:650;font-variant-numeric:tabular-nums}
+      .dsh-eadp-panel .ep-result-table thead{background:color-mix(in srgb,var(--ep-result) 11%,transparent);color:var(--ep-result)}
+      .dsh-eadp-panel .ep-result-table tbody tr:nth-child(even){background:var(--ep-tint)}
+      .dsh-eadp-panel .ep-output [data-json=key]{color:var(--ep-brand)}
+      .dsh-eadp-panel .ep-output [data-json=string]{color:var(--ep-green)}
+      .dsh-eadp-panel .ep-output [data-json=number]{color:var(--ep-violet)}
+      .dsh-eadp-panel .ep-output [data-json=literal]{color:var(--ep-amber)}
       @container (max-width: 240px){.dsh-eadp-panel .ep-card-head,.dsh-eadp-panel .ep-details>summary{padding-inline:7px}.dsh-eadp-panel .ep-details>summary .ep-status svg{display:none}}
     `
 
@@ -228,17 +258,31 @@ window.__ModuleLoader__.load({
       return formatted
     }
 
+    function jsonTokens(text) {
+      if (text.length > prettyCharLimit || !/(?:^|\n)\s*[\[{]/.test(text)) return text
+      const tokens = []
+      let end = 0
+      for (const token of text.matchAll(/("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g)) {
+        tokens.push(text.slice(end, token.index))
+        end = token.index + token[0].length
+        const type = token[1] ? (/^\s*:/.test(text.slice(end)) ? 'key' : 'string') : token[2] ? 'number' : 'literal'
+        tokens.push(h('span', { key: token.index, 'data-json': type }, token[0]))
+      }
+      tokens.push(text.slice(end))
+      return tokens
+    }
+
     function OperationResult({ detail }) {
       const view = detail.resultView
       const table = view?.table
       const hasArgs = detail.args?.length > 0
-      const rawOutput = () => h('pre', { className: 'ep-output' }, prettyOutput(detail.output, detail.status))
+      const rawOutput = () => h('pre', { className: 'ep-output' }, jsonTokens(prettyOutput(detail.output, detail.status)))
       const shortText = typeof detail.output === 'string' && detail.output.length <= 240 && !detail.output.includes('\n')
       return h(React.Fragment, null,
-        view ? h('div', { className: 'ep-result-view' },
-          h('strong', { 'data-state': detail.status }, view.title),
+        view ? h('div', { className: 'ep-result-view', 'data-state': detail.status, 'data-kind': detail.kind },
+          h('strong', { className: 'ep-result-title' }, view.title),
           view.fields.length > 0 && h('dl', { className: 'ep-result-fields' },
-            view.fields.map(([label, value], index) => h(React.Fragment, { key: index },
+            view.fields.map(([label, value], index) => h('div', { className: 'ep-field', key: index },
               h('dt', null, label), h('dd', null, value)))),
           table && h('div', { className: 'ep-result-table', tabIndex: 0, role: 'region', 'aria-label': '记录预览' },
             h('table', null,
@@ -246,8 +290,8 @@ window.__ModuleLoader__.load({
               h('tbody', null, table.rows.map((row, index) =>
                 h('tr', { key: index }, row.map((cell, column) => h('td', { key: column }, cell))))))),
           table?.remaining > 0 && h('small', null, '另有 ' + table.remaining + ' 条结果'))
-          : h('div', null,
-            h('small', null, detail.status === 'error' ? '错误详情' : '执行结果'),
+          : h('div', { className: 'ep-result-view', 'data-state': detail.status, 'data-kind': detail.kind },
+            h('strong', { className: 'ep-result-title' }, detail.status === 'error' ? '错误详情' : '执行结果'),
             shortText ? h('p', null, prettyOutput(detail.output, detail.status)) : rawOutput()),
         (view || hasArgs) && h('details', { className: 'ep-result-raw' },
           h('summary', null, view ? '原始输出' : '命令参数'),
@@ -273,13 +317,14 @@ window.__ModuleLoader__.load({
           onChange: event => setSearch(event.target.value) }),
         groups.size ? [...groups].map(([group, items]) =>
           h('details', { className: 'ep-capability-group', key: group, open: query ? true : undefined },
-            h('summary', null, group),
+            h('summary', null, h(Icon, { name: 'chevron', size: 13 }), group,
+              h('small', { className: 'ep-group-count', 'aria-hidden': true }, items.length)),
             h('ul', null, items.map(resource => h('li', { key: resource.name, className: 'ep-resource' },
               h('div', { className: 'ep-row' }, h('strong', null, resource.label ?? resource.name),
                 resource.scope && h('small', { className: 'ep-meta' }, resource.scope)),
               resource.actions?.length > 0 && h('div', { className: 'ep-resource-actions' },
                 (resource.actionLabels ?? resource.actions).map((label, index) =>
-                  h('span', { key: resource.actions[index] }, label))))))))
+                  h('span', { key: index, 'data-action': resource.actions[index] }, label))))))))
           : h('p', { className: 'ep-empty ep-muted' }, '没有找到匹配的可操作项。'))
     }
 

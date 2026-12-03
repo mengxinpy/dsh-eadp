@@ -61,9 +61,11 @@ function mapJsonResponse(res, project) {
 }
 
 function sidebarOperation({ operation }) {
-  if (!operation.output) return { result: null, hasFullResult: Boolean(operation.args?.length) }
-  const view = describeResult(redact(operation.output), operation)
-  if (!view) return { result: null, hasFullResult: true }
+  if (!operation.output) return { result: null }
+  const text = redact(operation.output)
+  const view = describeResult(text, operation) ?? operation.resultView
+  if (!view) return /^[\s]*[\[{]/.test(text) ? { result: null }
+    : { result: null, text: text.slice(0, 1200) + (text.length > 1200 ? '…' : '') }
   const result = { title: view.title, fields: view.fields.filter(([name]) => !sensitiveKey(name)) }
   if (view.table) {
     const shown = view.table.columns.map((name, index) => sensitiveKey(name) ? -1 : index).filter(index => index >= 0)
@@ -73,7 +75,7 @@ function sidebarOperation({ operation }) {
       remaining: view.table.remaining,
     }
   }
-  return { result, hasFullResult: true }
+  return { result }
 }
 
 async function body(req) {
@@ -187,8 +189,9 @@ async function viewerRequest(req, res, path) {
     if (req.headers.origin !== 'http://' + host || req.headers['x-dsh-eadp'] !== '1') {
       return reply(res, 403, { error: '请从 EADP 侧栏操作。' })
     }
-    if (resource === '/open-panel') {
+    if (resource === '/open-approval') {
       await body(req)
+      if (!approvals.list().length) return reply(res, 409, { error: '当前没有待确认的写入。' })
       return reply(res, 200, { message: await openPanel() })
     }
     if (['/save', '/select', '/logout', '/delete'].includes(resource)) {

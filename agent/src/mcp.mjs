@@ -3,26 +3,31 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { brokerRequest, hostProfile } from './profile.mjs'
+import { describeCapabilities, describeCommand, inspectCommand } from './core/lib/commands.mjs'
+import { describeResult } from './core/lib/result-view.mjs'
 
 const host = hostProfile(process.argv[2])
-const { version } = JSON.parse(readFileSync(new URL('../plugin.json', import.meta.url), 'utf8'))
-const server = new Server({ name: 'eadp', version }, {
+const { name, version } = JSON.parse(readFileSync(new URL('../plugin.json', import.meta.url), 'utf8'))
+const server = new Server({ name, version }, {
   capabilities: { tools: {} },
-  instructions: '环境地址、环境切换和最近操作可在右侧 EADP 面板管理，用 eadp_sidebar_link 打开。登录和正式写入确认在系统浏览器完成，用 eadp_open_panel 打开；不要在对话中询问或输入管理员密码。',
+  instructions: '用 eadp_sidebar_link 打开右侧面板，管理环境、打开所选环境的门户和查看最近操作。需要授权 CLI 使用环境或确认正式写入时，用 eadp_open_panel 在系统浏览器操作。不要在对话中询问或输入管理员密码。',
 })
 
 const tools = [
   {
     name: 'eadp_cli',
-    description: '操作 EADP。用 ["resource","inspect"] 查询完整可操作项，子命令支持 --help。可查询或维护消息通知、基本配置、权限、菜单、BPM、EAI 等。正式变更先展示预览、得到用户同意，再执行 --apply；rollback 本身就是写入。正式变更需要用户在本机 EADP 面板确认。回答优先说明数量、关键字段、差异和变更结果。',
+    description: '操作 EADP。用 ["resource","inspect"] 查询完整可操作项，子命令支持 --help。结果默认显示摘要和表格，需要完整字段时可指定 format=json。正式变更先展示预览、得到用户同意，再执行 --apply；rollback 本身就是写入。正式变更需要用户确认，切换返回格式时请勿重复执行正式变更。',
     inputSchema: {
       type: 'object', required: ['args'], additionalProperties: false,
-      properties: { args: { type: 'array', items: { type: 'string', maxLength: 64000 }, minItems: 1, maxItems: 100 } },
+      properties: {
+        args: { type: 'array', items: { type: 'string', maxLength: 64000 }, minItems: 1, maxItems: 100 },
+        format: { type: 'string', enum: ['summary', 'json'], default: 'summary' },
+      },
     },
   },
   {
     name: 'eadp_open_panel',
-    description: '打开本机 EADP 面板，供用户登录、管理环境、查看可操作项和操作记录，以及审批正式变更。',
+    description: '打开系统浏览器，供用户授权 EADP CLI 访问所选环境，或确认一次正式写入。',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -32,14 +37,51 @@ const tools = [
   },
 ]
 
+function cell(value) {
+  return String(value ?? '—').replace(/\s+/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/[\\|`*_\[\]~]/g, '\\$&')
+}
+
+function table(columns, rows) {
+  const line = values => '| ' + values.map(cell).join(' | ') + ' |'
+  return [line(columns), line(columns.map(() => '---')), ...rows.map(line)].join('\n')
+}
+
+function present(text, args, status) {
+  const [command, action] = Array.isArray(args) ? args : []
+  if (status === 'success' && command === 'resource' && action === 'inspect' && args.length === 2) {
+    let payload
+    try { payload = JSON.parse(text) } catch { /* Let the normal renderer handle CLI text. */ }
+    if (Array.isArray(payload?.resources)) {
+      const resources = describeCapabilities(payload.resources)
+      return '**可操作项（' + resources.length + ' 项）**\n\n' + table(['分组', '资源', '标识', '操作'],
+        resources.map(item => [item.group, item.label, item.name, item.actions?.join('、')]))
+    }
+  }
+  const kind = status === 'success' ? describeCommand(inspectCommand(args), args).kind : undefined
+  const view = describeResult(text, { kind, status })
+  if (!view) return text
+  return [
+    '**' + cell(view.title) + '**',
+    view.fields.map(([name, value]) => '- **' + cell(name) + '** ' + cell(value)).join('\n'),
+    view.table && table(view.table.columns, view.table.rows),
+    view.table?.remaining > 0 && '另有 ' + view.table.remaining + ' 条结果。',
+  ].filter(Boolean).join('\n\n')
+}
+
 server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }))
 server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
+  const input = params.arguments ?? {}
+  const isCli = params.name === 'eadp_cli'
   try {
     if (!tools.some(tool => tool.name === params.name)) throw new Error('没有这个 EADP 工具。')
-    const text = await brokerRequest(host, params.name, params.arguments ?? {}, signal)
-    return { content: [{ type: 'text', text }] }
+    const { format, ...cliInput } = input
+    if (isCli && format !== undefined && format !== 'summary' && format !== 'json') throw new Error('format 须为 summary 或 json。')
+    const text = await brokerRequest(host, params.name, isCli ? cliInput : input, signal)
+    return { content: [{ type: 'text', text: isCli && format !== 'json' ? present(text, input.args, 'success') : text }] }
   } catch (error) {
-    return { isError: true, content: [{ type: 'text', text: error.message }] }
+    const text = isCli && input.format !== 'json' ? present(error.message, input.args, 'error') : error.message
+    return { isError: true, content: [{ type: 'text', text }] }
   }
 })
 
