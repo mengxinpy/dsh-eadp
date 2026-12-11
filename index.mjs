@@ -140,7 +140,7 @@ export function apply(ctx, config = {}) {
     const locatingContract = args[0] === 'resource' && args[1] === 'contract-path'
     if (!locatingContract) syncContracts()
     return track(runEadp(['--compact', ...args], {
-      executable, cwd: options.cwd, signal: combinedSignal(options.signal),
+      executable, cwd: options.cwd, signal: combinedSignal(options.signal), timeoutMs: options.timeoutMs,
       env: { ...options.sessionEnv, EADP_CONFIG_DIR: locatingContract ? localConfigDir : configDir },
     }))
   }
@@ -304,7 +304,7 @@ export function apply(ctx, config = {}) {
     const result = await run(['resource', 'inspect'], { signal })
     if (result.isError) throw new Error('无法读取 EADP 资源目录。请确认 eadp CLI 已安装并可执行。')
     const data = JSON.parse(result.content)
-    return describeCapabilities(data.resources)
+    return describeCapabilities(data.resources, data.cliVersion)
   }
 
   async function execute(args, exec) {
@@ -348,7 +348,7 @@ export function apply(ctx, config = {}) {
       const cwd = exec.agent && workingDirectory
         ? await workingDirectory.ensure(exec.agent, signal)
         : undefined
-      const result = await run(effectiveArgs, { cwd, signal, sessionEnv: credentials })
+      const result = await run(effectiveArgs, { cwd, signal, sessionEnv: credentials, timeoutMs: command.timeoutMs })
       const content = concealKeys(result.content)
       if (result.isError) throw new Error(content)
       finish(true, target, content)
@@ -363,7 +363,7 @@ export function apply(ctx, config = {}) {
 
   ctx.tools.register({
     name: toolName,
-    description: '直接操作 EADP。参数是 eadp 后面的参数数组。用 ["resource","inspect"] 发现资源及其查询、明细、比较、写入或同步能力，按契约执行。基础应用资源包括消息模板、通知群组、预警配置、定时任务、权限对象、数据权限类型和租户。权限、菜单、BPM 和 EAI 也有专用命令，缺少参数时用子命令 --help。请用户在 EADP 侧栏登录所需环境。正式写入时先展示预览，再用 --apply 请求写入；rollback 本身就是写入。回复时先说结论，优先列数量、关键字段或差异，列表用表格，失败说明原因。用户要求时附原始 JSON。区分预览、实际写入和无须变更。',
+    description: '直接操作 EADP。参数是 eadp 后面的参数数组。用 ["resource","inspect"] 发现资源及其查询、明细、比较、写入或同步能力，按契约执行。权限、菜单、岗位、BPM 和 EAI 也有专用命令，缺少参数时用子命令 --help。测试 BPM 流程时优先用 bpm test cover --summary；发布或修复流程先预览。请用户在 EADP 侧栏登录所需环境，未指定环境时使用当前选中项。正式写入时先展示预览，再用 --apply 请求写入；rollback 本身就是写入。区分预览、实际写入和无须变更。写入成功但回查失败时，先报告已发生的变更和回查状态，避免重复提交。用户要求时附原始 JSON。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['args'],
       properties: { args: { type: 'array', items: { type: 'string' }, description: '例如 ["resource","query","feature","--env","dev","--count"]。' } },

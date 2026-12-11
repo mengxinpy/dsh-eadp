@@ -63,6 +63,33 @@ test('known NDJSON forms and CLI errors display gracefully, with a text fallback
   assert.equal(describeResult('{"id":99999999999999999999}').fields[0][1], '见原始输出')
 })
 
+test('BPM exit code 2 distinguishes saved drafts and submitted releases from readback failure', () => {
+  const context = { status: 'error', kind: 'write' }
+  const summarize = payload => describeResult('eadp 退出码 2。\n' + JSON.stringify(payload), context)
+  const imported = summarize({
+    kind: 'eadp.bpm.graph.import.v1', write: { status: 'success', written: 1 },
+    verify: { status: 'failed', code: 'GRAPH_IMPORT_VERIFY_FAILED' },
+  })
+  assert.equal(imported.title, '流程草稿已保存，回查未通过')
+  assert.deepEqual(imported.fields.slice(0, 2), [['保存草稿', '成功'], ['回查', '失败']])
+  const published = summarize({
+    kind: 'eadp.bpm.publish.v1', applied: true, batch: { batchId: 'publish-1' }, verify: { status: 'failed' },
+  })
+  assert.equal(published.title, '流程已提交发布，激活版本未确认')
+  assert.ok(published.fields.some(([key, value]) => key === '发布批次' && value === 'publish-1'))
+  assert.equal(summarize({
+    kind: 'eadp.bpm.repair.v1', write: { status: 'success', written: 1 }, publish: { status: 'unverified' },
+  }).title, '流程草稿已保存并发布，激活版本未确认')
+})
+
+test('BPM validation errors show the node, JSON path and repair hint', () => {
+  const result = describe({
+    success: false, code: 'GRAPH_SERVER_VALIDATION_FAILED', message: '流程图校验失败',
+    detail: { locations: [{ nodeName: '测试审批', jsonPath: 'process.nodes.test', expectedType: 'string', fix: '填写标题' }] },
+  })
+  assert.deepEqual(result.table.rows, [['测试审批', 'process.nodes.test', 'string', '填写标题']])
+})
+
 test('DSH can display a short text card while the tool result stays JSON', () => {
   const raw = '{"kind":"eadp.resource.count.v1","count":12}'
   assert.deepEqual(resultCard(raw), { card: 'generic', content: [{ type: 'text', text: '共 12 条记录' }] })

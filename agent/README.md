@@ -6,10 +6,10 @@
 
 **目标 EADP 环境须接入新版网关。** 插件通过新版网关登录、申请 API Key 和调用接口。
 
-下载并解压到固定目录。在含 `setup.mjs` 的目录执行对应客户端的安装步骤。安装包包含 MCP 运行时和面板资源。使用 Node.js 22 或更新版本，并安装 `eadp-cli` 0.13.17 或兼容版本。[下载 0.1.6 安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.6/eadp-agent-0.1.6.zip)
+下载并解压到固定目录。在含 `setup.mjs` 的目录执行对应客户端的安装步骤。安装包包含 MCP 运行时和面板资源。使用 Node.js 22 或更新版本。插件 0.1.8 的流程测试、发布与修复、岗位及权限新命令需要 `eadp-cli` 0.13.24 或更新版本。[下载 0.1.8 安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.8/eadp-agent-0.1.8.zip)
 
 ```sh
-npm install -g eadp-cli@0.13.17
+npm install -g eadp-cli@0.13.24
 ```
 
 ### Codex

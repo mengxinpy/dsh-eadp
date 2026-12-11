@@ -16,7 +16,7 @@ const server = new Server({ name, version }, {
 const tools = [
   {
     name: 'eadp_cli',
-    description: '操作 EADP。用 ["resource","inspect"] 查询完整可操作项，子命令支持 --help。结果默认显示摘要和表格，需要完整字段时可指定 format=json。正式变更先展示预览、得到用户同意，再执行 --apply；rollback 本身就是写入。正式变更需要用户确认，切换返回格式时请勿重复执行正式变更。',
+    description: '操作 EADP。用 ["resource","inspect"] 查询完整可操作项，子命令支持 --help。结果默认显示摘要和表格，需要完整字段时可指定 format=json。正式变更先展示预览并取得用户同意，再用 --apply 发起写入确认；rollback 本身就是写入。若流程写入成功但回查未通过，先报告已发生的变更，切勿为回查或切换返回格式重复提交。',
     inputSchema: {
       type: 'object', required: ['args'], additionalProperties: false,
       properties: {
@@ -53,7 +53,7 @@ function present(text, args, status) {
     let payload
     try { payload = JSON.parse(text) } catch { /* Let the normal renderer handle CLI text. */ }
     if (Array.isArray(payload?.resources)) {
-      const resources = describeCapabilities(payload.resources)
+      const resources = describeCapabilities(payload.resources, payload.cliVersion)
       return '**可操作项（' + resources.length + ' 项）**\n\n' + table(['分组', '资源', '标识', '操作'],
         resources.map(item => [item.group, item.label, item.name, item.actions?.join('、')]))
     }

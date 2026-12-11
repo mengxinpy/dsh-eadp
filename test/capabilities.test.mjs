@@ -25,6 +25,21 @@ test('the catalog includes dynamic resource capabilities and permitted specialis
   }
 })
 
+test('the catalog exposes the new BPM and position commands with the updated CLI', () => {
+  const entries = [{ name: 'position', capabilities: ['query'], tenant: { policy: 'non-global' } }]
+  const current = describeCapabilities(entries, '0.13.24')
+  const old = describeCapabilities(entries, '0.13.5')
+  for (const [group, command] of [
+    ['组织人员', 'position list'], ['流程', 'bpm test cover'], ['流程', 'bpm repair'],
+    ['权限管理', 'permission apply data-role-group'],
+  ]) {
+    assert.ok(current.some(item => item.group === group && item.actions.includes(command)))
+    assert.ok(!old.some(item => item.actions.includes(command)))
+  }
+  assert.equal(current.find(item => item.name === 'position').group, '组织人员')
+  assert.ok(old.some(item => item.actions.includes('menu create')))
+})
+
 test('bundled and local contracts are merged in the private runtime directory', t => {
   const dir = mkdtempSync(join(tmpdir(), 'eadp-catalog-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

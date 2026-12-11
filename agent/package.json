@@ -1,6 +1,6 @@
 {
   "name": "dsh-eadp-manager",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "在对话中管理 EADP 的组织、员工和权限，维护消息通知、定时任务、流程等后台配置。侧栏可管理环境、筛选操作记录、查看结果摘要和搜索可操作项。正式变更由用户确认后执行，目标环境须接入新版 EADP 网关。",
   "private": true,
   "type": "module",

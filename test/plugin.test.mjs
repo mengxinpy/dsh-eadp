@@ -33,6 +33,30 @@ test('labels EADP queries, previews and approved writes in Chinese', () => {
   assert.equal(describeResource('new-resource', []).label, 'new-resource')
 })
 
+test('new CLI commands keep simulation and batch progress read-only, and protect changes', () => {
+  for (const args of [['bpm', 'test', 'cover', '--summary'], ['bpm', 'graph', 'executors'], ['position', 'members']]) {
+    const command = inspectCommand(args)
+    assert.equal(command.local, false)
+    assert.equal(command.write, false)
+    assert.throws(() => inspectCommand([...args, '--apply']), /不适用/)
+  }
+  for (const args of [
+    ['bpm', 'publish'], ['bpm', 'repair'], ['position', 'assign'], ['position', 'revoke'],
+    ['permission', 'apply', 'functional-role-group'], ['permission', 'revoke', 'data'],
+  ]) {
+    assert.equal(inspectCommand(args).write, false)
+    assert.equal(inspectCommand([...args, '--apply']).write, true)
+  }
+  const progress = ['bpm', 'publish', '--batch=batch-1']
+  assert.deepEqual(describeCommand(inspectCommand(progress), progress), { label: '查询流程发布进度', kind: 'read' })
+  assert.throws(() => inspectCommand([...progress, '--apply']), /去掉 --apply/)
+  assert.throws(() => inspectCommand(['bpm', 'test', 'run', '--out=x.json']), /不适用/)
+  assert.equal(inspectCommand(['bpm', 'publish', '--apply']).timeoutMs, 420_000)
+  assert.equal(inspectCommand(['bpm', 'repair', '--apply', '--publish-timeout=600']).timeoutMs, 720_000)
+  assert.throws(() => inspectCommand(['bpm', 'publish', '--apply', '--publish-timeout=3601']), /整数秒/)
+  assert.equal(inspectCommand(['bpm', 'test', '--help']).local, true)
+})
+
 test('sidebar routes require the authenticated owner and reject cross-origin changes', async t => {
   let registered
   let selected
