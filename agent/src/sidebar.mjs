@@ -26,7 +26,8 @@ const button = (label, onClick, props = {}) => h('button', {
 const arrow = () => h('span', { className: 'eadp-arrow', 'aria-hidden': true })
 
 function Environments({ state, busy, act }) {
-  const [adding, setAdding] = useState(false)
+  const [login, setLogin] = useState(null)
+  const [challenge, setChallenge] = useState(null)
   const [focus, setFocus] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [edges, setEdges] = useState({ left: false, right: false })
@@ -56,10 +57,63 @@ function Environments({ state, busy, act }) {
     strip.current?.scrollBy({ left: direction * 112, behavior })
   }
 
-  async function save(event) {
+  async function submit(event) {
     event.preventDefault()
-    const address = new FormData(event.currentTarget).get('address')
-    if (await act('save', { address }, '已保存环境地址。')) setAdding(false)
+    const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (form.elements.password) form.elements.password.value = ''
+    if (form.elements.value) form.elements.value.value = ''
+    const saveOnly = event.nativeEvent.submitter?.value === 'save'
+    const result = saveOnly ? await act('save', { address: data.address }, '地址已保存，请登录授权。')
+      : challenge ? await act('login/answer', { id: challenge.id, value: data.value }, '已授权，CLI 可以使用此环境。')
+      : await act('login', { ...data, environment: login.environment }, '已授权，CLI 可以使用此环境。')
+    if (!result && challenge) await request('login/cancel', undefined, { id: challenge.id }).catch(() => {})
+    setChallenge(result?.challenge ? result : null)
+    if (result && !result.challenge) {
+      setLogin(null)
+      setFocus(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!challenge) return
+    function abandon() {
+      void fetch('/view/login/cancel', {
+        method: 'POST', keepalive: true, headers: { 'X-DSH-EADP': '1', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: challenge.id }),
+      }).catch(() => {})
+    }
+    window.addEventListener('pagehide', abandon)
+    return () => window.removeEventListener('pagehide', abandon)
+  }, [challenge])
+
+  async function cancelLogin() {
+    if (challenge) await act('login/cancel', { id: challenge.id }, '已取消登录。')
+    setChallenge(null)
+    setLogin(null)
+  }
+
+  function renderLogin() {
+    const dateIn = days => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' })
+      .format(new Date(Date.now() + days * 86400000))
+    const input = (label, name, props = {}) => h('label', null, label,
+      h('input', { name, required: true, disabled: busy, ...props }))
+    const step = challenge?.challenge
+    return h('form', { id: formId, className: 'eadp-env-form', method: 'post', autoComplete: 'off', onSubmit: submit },
+      step ? h(Fragment, { key: challenge.id + step.mode },
+        h('p', null, step.message),
+        step.image && h('img', { src: step.image, alt: '图形验证码' }),
+        input(step.mode === 'tenant' ? '租户代码' : '验证码', 'value', { autoFocus: true, maxLength: 100 }))
+        : h(Fragment, null,
+          input('EADP 地址', 'address', { defaultValue: login.address, readOnly: !!login.environment, maxLength: 350, placeholder: '域名或门户网址' }),
+          input('管理员账号', 'account', { maxLength: 100 }),
+          input('密码', 'password', { type: 'password', maxLength: 200 }),
+          input('失效日期', 'expiresOn', { type: 'date', min: dateIn(1), defaultValue: dateIn(7) })),
+      h('small', null, '授权后自动申请 API Key 并保存在本机。'),
+      h('div', { className: 'eadp-actions' },
+        h('button', { type: 'submit', className: 'eadp-button eadp-primary', disabled: busy }, step ? '验证' : '登录并授权'),
+        !step && !login.environment && h('button', { type: 'submit', className: 'eadp-button', disabled: busy, formNoValidate: true, value: 'save' }, '仅保存地址'),
+        button('取消', cancelLogin, { disabled: busy })))
   }
 
   async function confirmAction() {
@@ -75,14 +129,10 @@ function Environments({ state, busy, act }) {
         (edges.left || edges.right) && h(Fragment, null,
           button('‹', () => scroll(-1), { disabled: !edges.left, 'aria-label': '向左滚动环境' }),
           button('›', () => scroll(1), { disabled: !edges.right, 'aria-label': '向右滚动环境' })),
-        button(adding ? '取消新增' : '新增环境', () => { setConfirm(null); setAdding(value => !value) }, {
-          disabled: !state || busy, 'aria-expanded': adding, 'aria-controls': formId,
-        }))),
-    adding && h('form', { className: 'eadp-env-form', id: formId, onSubmit: save },
-      h('label', null, 'EADP 地址', h('input', { name: 'address', placeholder: '域名或门户网址', inputMode: 'url', autoComplete: 'off', required: true, maxLength: 350, disabled: busy })),
-      h('button', { type: 'submit', className: 'eadp-button eadp-primary', disabled: busy }, '保存地址')),
+        !login && button('新增环境', () => { setConfirm(null); setLogin({}) }, { disabled: !state || busy, 'aria-controls': formId }))),
+    login && renderLogin(),
     environments.length > 0 ? h('ul', { className: 'eadp-tiles', ref: strip, onScroll: updateEdges }, environments.map(item =>
-      h('li', { key: item.name }, h('button', { className: 'eadp-tile', type: 'button', title: item.baseUrl, disabled: busy,
+      h('li', { key: item.name }, h('button', { className: 'eadp-tile', type: 'button', title: item.baseUrl, disabled: busy || Boolean(login),
         'aria-current': item.name === current ? 'true' : undefined, 'aria-pressed': item.name === focused?.name,
         onClick: () => { setConfirm(null); setFocus(item.name) } },
       h('strong', null, item.name),
@@ -90,8 +140,8 @@ function Environments({ state, busy, act }) {
         h('span', { className: 'eadp-status', 'data-state': item.signedIn ? 'success' : item.expired ? 'error' : undefined },
           item.signedIn ? '已登录' : item.expired ? '已失效' : '未登录'),
         adminLabels[item.adminType] && h('span', { className: 'eadp-admin', 'data-admin': item.adminType }, adminLabels[item.adminType]))))))
-      : !adding && h('p', { className: 'eadp-empty' }, state ? '暂无环境。' : '正在读取环境…'),
-    focused && h('div', { className: 'eadp-env-detail' },
+      : !login && h('p', { className: 'eadp-empty' }, state ? '暂无环境。' : '正在读取环境…'),
+    focused && !login && h('div', { className: 'eadp-env-detail' },
       h('p', { className: 'eadp-address' }, focused.baseUrl),
       (focused.tenantCode || focused.expiresOn) && h('small', null,
         [focused.tenantCode && '租户 ' + focused.tenantCode, focused.expiresOn && '失效日期 ' + focused.expiresOn].filter(Boolean).join(' · ')),
@@ -103,9 +153,11 @@ function Environments({ state, busy, act }) {
           button(confirming.action === 'delete' ? '确认删除' : '确认退出', confirmAction, { className: 'eadp-button eadp-danger', disabled: busy }),
           button('取消', () => setConfirm(null), { disabled: busy })))
         : h('div', { className: 'eadp-actions' },
+          button(focused.signedIn || focused.expired ? '重新授权' : '登录授权',
+            () => setLogin({ environment: focused.name, address: focused.baseUrl }), { className: 'eadp-button eadp-primary', disabled: busy }),
           focused.name !== current && button('选用', () => act('select', { environment: focused.name }, '已切换当前环境。'), { className: 'eadp-button eadp-primary', disabled: busy }),
           h('a', { className: 'eadp-button eadp-portal', href: focused.baseUrl + '/#/user/login',
-            target: '_blank', rel: 'noopener noreferrer', title: '打开 ' + focused.name + ' 的门户登录页' }, '登录门户'),
+            target: '_blank', rel: 'noopener noreferrer', title: '打开 ' + focused.name + ' 的门户登录页' }, '打开门户'),
           (focused.signedIn || focused.expired) && button('退出登录', () => setConfirm({ action: 'logout', environment: focused.name }), { disabled: busy }),
           button('删除', () => setConfirm({ action: 'delete', environment: focused.name }), { className: 'eadp-button eadp-danger', disabled: busy }))))
 }
@@ -369,8 +421,8 @@ export function Sidebar() {
     try {
       const result = await request(path, undefined, data)
       if (path !== 'open-approval') await refresh()
-      setFeedback({ message: result.message ?? message })
-      return true
+      if (!result.challenge) setFeedback({ message: result.message ?? message })
+      return result
     } catch (error) {
       setFeedback({ error: true, message: error.message })
       return false

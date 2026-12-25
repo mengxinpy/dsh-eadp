@@ -10,7 +10,7 @@ const host = hostProfile(process.argv[2])
 const { name, version } = JSON.parse(readFileSync(new URL('../plugin.json', import.meta.url), 'utf8'))
 const server = new Server({ name, version }, {
   capabilities: { tools: {} },
-  instructions: '用 eadp_sidebar_link 打开右侧面板，管理环境、打开所选环境的门户和查看最近操作。需要授权 CLI 使用环境或确认正式写入时，用 eadp_open_panel 在系统浏览器操作。不要在对话中询问或输入管理员密码。',
+  instructions: '用 eadp_sidebar_link 打开右侧面板，管理环境、打开所选环境的门户和查看最近操作。请用户本人在侧栏登录授权或重新授权。正式写入用 eadp_open_panel 在系统浏览器确认。不要索取、读取或代填密码和验证码。',
 })
 
 const tools = [
@@ -32,7 +32,7 @@ const tools = [
   },
   {
     name: 'eadp_sidebar_link',
-    description: '生成右侧 EADP 面板的短效 URL。可保存环境地址、切换环境、查看操作记录。在用户要求打开侧栏时可在内置浏览器打开，或请用户把网址粘贴进右侧地址栏。登录和写入确认由用户在系统浏览器操作。',
+    description: '生成右侧 EADP 面板的短效 URL。可保存环境地址、切换环境、查看操作记录。在用户要求打开侧栏时可在内置浏览器打开，或请用户把网址粘贴进右侧地址栏。用户可在侧栏登录并授权 CLI，正式写入仍在系统浏览器确认。',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]

@@ -196,7 +196,7 @@ async function viewerRequest(req, res, path) {
       if (!approvals.list().length) return reply(res, 409, { error: '当前没有待确认的写入。' })
       return reply(res, 200, { message: await openPanel() })
     }
-    if (['/save', '/select', '/logout', '/delete'].includes(resource)) {
+    if (['/login', '/login/answer', '/login/cancel', '/save', '/select', '/logout', '/delete'].includes(resource)) {
       req.url = route.path + resource
       return route.handler(req, res, { principal: { kind: 'owner' } })
     }

@@ -22,7 +22,7 @@ Web profile 将命令里的 `desktop` 换成 `web`。启用后，在右侧栏打
 
 ## Codex 与 WorkBuddy
 
-**dsh-eadp-manager 0.1.8** 为两款客户端提供同一份安装包。Codex 从本地插件源安装，WorkBuddy 使用本地自定义 MCP 连接器。右侧面板支持环境管理、门户登录、操作记录筛选和结果预览，以及分组搜索可操作项。[下载安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.8/eadp-agent-0.1.8.zip) · [安装步骤](agent/README.md) · [更新说明](https://github.com/mengxinpy/dsh-eadp/releases/tag/eadp-agent-v0.1.8)
+**dsh-eadp-manager 0.1.9** 为两款客户端提供同一份安装包。Codex 从本地插件源安装，WorkBuddy 使用本地自定义 MCP 连接器。右侧面板支持登录授权、过期续期、环境管理、打开门户、操作记录筛选和结果预览，以及分组搜索可操作项。[下载安装包](https://github.com/mengxinpy/dsh-eadp/releases/download/eadp-agent-v0.1.9/eadp-agent-0.1.9.zip) · [安装步骤](agent/README.md) · [更新说明](https://github.com/mengxinpy/dsh-eadp/releases/tag/eadp-agent-v0.1.9)
 
 ## 登录与操作
 
